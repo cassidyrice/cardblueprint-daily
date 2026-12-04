@@ -418,6 +418,23 @@
     $("scrim").hidden = false;
   }
 
+  // --- handoff from cardblueprints.com --------------------------------------------
+  // /start leaves a short-lived cookie with the birthday found on the site and an
+  // optional first question. Read it once, then delete it.
+  var handoff = (function () {
+    var m = document.cookie.match(/(?:^|;\s*)cb_start=([^;]*)/);
+    if (!m) return null;
+    document.cookie = "cb_start=; Path=/; Max-Age=0; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "");
+    var raw = ""; try { raw = decodeURIComponent(m[1]); } catch (e) { return null; }
+    var i = raw.indexOf("|"), bd = i < 0 ? raw : raw.slice(0, i), q = i < 0 ? "" : raw.slice(i + 1);
+    return /^\d{4}-\d{2}-\d{2}$/.test(bd) ? { bd: bd, q: q.slice(0, 200) } : null;
+  })();
+  function useHandoffQuestion() {
+    if (!handoff || !handoff.q) return;
+    var q = handoff.q; handoff = null;
+    var t = $("input"); t.value = q; grow(); try { t.focus(); } catch (e) {}
+  }
+
   // --- sign in / sign up --------------------------------------------------------
   var authMode = "signup";
   function showAuth(mode, note) {
@@ -433,6 +450,8 @@
     $("authSwap").textContent = up ? "I already have an account" : "Create a new account";
     $("authMsg").textContent = note || ""; $("authMsg").className = "small" + (note && /ended|match|already|needs|18|Joker/.test(note) ? " err" : "");
     $("aBirth").max = new Date().toISOString().slice(0, 10);
+    $("authPrice").hidden = !up;
+    if (up && handoff && !$("aBirth").value) $("aBirth").value = handoff.bd;
   }
   $("authSwap").addEventListener("click", function () { showAuth(authMode === "signup" ? "login" : "signup"); });
   $("authForm").addEventListener("submit", function (ev) {
@@ -456,6 +475,7 @@
     setBusy(false);
     api("/api/messages").then(function (d) { history = d.messages || []; renderLog(); }).catch(function () {});
     loadPeople();
+    useHandoffQuestion();
     if (/[?&]paid=1/.test(location.search)) {
       try { window.history.replaceState(null, "", location.pathname); } catch (e) {}
       if (!me.subscribed) confirmPayment();

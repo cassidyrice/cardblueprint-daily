@@ -378,6 +378,37 @@ async function chat(env, request, user, ctx) {
   return new Response(readable, { headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store", "x-accel-buffering": "no" } });
 }
 
+// --- handoff from cardblueprints.com --------------------------------------------
+// The marketing site posts the birthday (and an optional first question) here
+// when someone taps through to the app. They travel in the form body, never in
+// a URL, and land in a ten-minute cookie on this host only, which the sign-up
+// screen reads once and deletes. Nothing is written to the database.
+const START_COOKIE = "cb_start";
+const START_ORIGINS = new Set(["https://cardblueprints.com", "https://www.cardblueprints.com"]);
+
+function validBirthday(bd) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(bd)) return false;
+  const d = new Date(bd + "T00:00:00Z");
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== bd) return false;
+  return bd >= "1900-01-01" && d.getTime() <= Date.now();
+}
+
+async function startHandoff(request, url) {
+  const home = new Response(null, { status: 303, headers: { location: "/", "cache-control": "no-store" } });
+  if (request.method !== "POST") return home;
+  const origin = request.headers.get("origin");
+  if (origin && origin !== url.origin && !START_ORIGINS.has(origin)) return home;
+  let form;
+  try { form = await request.formData(); } catch { return home; }
+  const bd = String(form.get("bd") || "").trim();
+  const q = String(form.get("q") || "").replace(/\s+/g, " ").trim().slice(0, 200);
+  if (!validBirthday(bd)) return home;
+  const secure = url.protocol === "https:" ? "; Secure" : "";
+  const value = encodeURIComponent(bd + "|" + q);
+  home.headers.append("set-cookie", `${START_COOKIE}=${value}; Path=/; SameSite=Lax; Max-Age=600${secure}`);
+  return home;
+}
+
 // --- router --------------------------------------------------------------------
 
 async function api(request, env, ctx, url) {
@@ -421,6 +452,7 @@ async function api(request, env, ctx, url) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/start") return startHandoff(request, url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     try {
       return await api(request, env, ctx, url);
