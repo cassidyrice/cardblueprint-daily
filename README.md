@@ -43,9 +43,10 @@ npm run deploy                                  # prints your https://cardbluepr
 
 ## Turn on the $20/month subscription (Stripe)
 
-Cards, alerts and the people list are free. Asking questions needs an active subscription
-(up to `DAILY_MESSAGE_LIMIT` = 40 questions a day). Until the steps below are done, the
-Subscribe button says subscriptions aren't open yet and nobody can ask questions.
+Cards, alerts, the people list, and `FREE_QUESTIONS` (default 2) lifetime sample questions are free.
+Continuing to ask questions after the free sample needs an active subscription (up to
+`DAILY_MESSAGE_LIMIT` = 40 questions a day). Until the steps below are done, once a user finishes
+their free sample questions, the Subscribe button says subscriptions aren't open yet.
 
 1. In the Stripe account you want to use, create a **Payment Link** for a recurring product at
    **$20.00 / month**. Under "After payment", redirect to `https://<your app address>/?paid=1`.
@@ -84,6 +85,7 @@ in `.dev.vars`) and `test/browser.py` drives the whole app in a phone-size brows
 
 - `CLAUDE_MODEL`: `claude-haiku-5-5`.
 - `ANTHROPIC_VERSION`: `2026-10-21`.
+- `FREE_QUESTIONS`: lifetime free sample questions per account before subscribing (default 2).
 - `DAILY_MESSAGE_LIMIT`: questions per subscriber per day (40).
 - `REQUIRE_SUBSCRIPTION`, `PRICE_LABEL`, `STRIPE_PAYMENT_LINK`, `STRIPE_PORTAL_URL`: see the Stripe section.
 
@@ -101,4 +103,3 @@ npm run build:client
 
 - Password reset and email verification (both need an email-sending service).
 - Push or email alerts for shared card days (alerts show inside the app).
-- Terms and privacy pages. You store emails, birthdays and other people's birthdays, so publish these before sharing the link.

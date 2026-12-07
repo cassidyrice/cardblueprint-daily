@@ -19,7 +19,10 @@ async def main():
             print(tag, "h-overflow", over, "small targets", small, "unlock card:", await pg.locator(".unlock").count())
             await pg.screenshot(path=f"/tmp/m_{tag}1.png")
             if tag=="a":
-                await pg.click(".idea >> nth=0"); await pg.wait_for_selector("#pwGo"); print("pay href:", (await pg.get_attribute("#pwGo","href"))[:70]); await pg.screenshot(path="/tmp/m_a2.png")
+                # Free question 1 + 2 succeed, question 3 opens paywall
+                await pg.click(".idea >> nth=0"); await pg.wait_for_selector(".bot .bubble:not(:has(.thinking))")
+                await pg.fill("#input","Second free sample question"); await pg.click("#send"); await pg.wait_for_selector(".unlock-end")
+                await pg.click(".unlock-end"); await pg.wait_for_selector("#pwGo"); print("pay href:", (await pg.get_attribute("#pwGo","href"))[:70]); await pg.screenshot(path="/tmp/m_a2.png")
                 uid = json.loads(subprocess.run(["npx","wrangler","d1","execute","cardblueprint-daily","--local","--json","--command",f"SELECT id FROM users WHERE email='{EMAIL}'"],capture_output=True,text=True).stdout)[0]["results"][0]["id"]
                 await pg.goto(B+"/?paid=1"); await pg.wait_for_selector(".tile"); await pg.wait_for_timeout(300); print("notice:", await pg.inner_text("#notice"))
                 print(subprocess.run(["node","test/stripe-event.mjs","checkout.session.completed",uid],capture_output=True,text=True).stdout.strip())

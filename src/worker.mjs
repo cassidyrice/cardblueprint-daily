@@ -102,7 +102,7 @@ function sessionToken(request) {
 async function currentUser(env, request) {
   const token = sessionToken(request);
   if (!token) return null;
-  return env.DB.prepare("SELECT u.id, u.email, u.name, u.birthdate, u.sub_status, u.sub_period_end, u.subscription_id FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?").bind(await sha256(token), nowSec()).first();
+  return env.DB.prepare("SELECT u.id, u.email, u.name, u.birthdate, u.sub_status, u.sub_period_end, u.subscription_id, u.free_used FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?").bind(await sha256(token), nowSec()).first();
 }
 
 async function requireUser(env, request) {
@@ -115,6 +115,8 @@ async function requireUser(env, request) {
 
 const paywallOn = (env) => env.REQUIRE_SUBSCRIPTION !== "false";
 const isSubscribed = (env, u) => !paywallOn(env) || u.sub_status === "active" || u.sub_status === "trialing";
+const freeLimit = (env) => Math.max(0, Number(env.FREE_QUESTIONS ?? 2));
+const freeLeft = (env, u) => (isSubscribed(env, u) ? 0 : Math.max(0, freeLimit(env) - Number(u.free_used || 0)));
 
 function billing(env, u) {
   const link = env.STRIPE_PAYMENT_LINK || "";
@@ -122,6 +124,8 @@ function billing(env, u) {
     required: paywallOn(env),
     price: env.PRICE_LABEL || "$20 a month",
     dailyLimit: Number(env.DAILY_MESSAGE_LIMIT || 40),
+    freeLimit: freeLimit(env),
+    freeRemaining: freeLeft(env, u),
     // client_reference_id ties the Stripe checkout back to this account in the webhook.
     payUrl: link ? `${link}${link.includes("?") ? "&" : "?"}client_reference_id=${u.id}&prefilled_email=${encodeURIComponent(u.email)}` : "",
     portalUrl: env.STRIPE_PORTAL_URL ? `${env.STRIPE_PORTAL_URL}${env.STRIPE_PORTAL_URL.includes("?") ? "&" : "?"}prefilled_email=${encodeURIComponent(u.email)}` : "",
@@ -195,7 +199,7 @@ async function signup(env, request) {
     if (/UNIQUE/i.test(String(e && e.message))) throw new HttpError(409, "There's already an account with that email. Sign in instead.");
     throw e;
   }
-  return json({ user: publicUser(env, { id, name, email, birthdate, sub_status: "none" }) }, 201, { "set-cookie": await startSession(env, id, request) });
+  return json({ user: publicUser(env, { id, name, email, birthdate, sub_status: "none", free_used: 0 }) }, 201, { "set-cookie": await startSession(env, id, request) });
 }
 
 async function login(env, request) {
@@ -302,13 +306,22 @@ async function callClaude(env, body, onText) {
 }
 
 async function chat(env, request, user, ctx) {
-  if (!isSubscribed(env, user)) throw new HttpError(402, "Asking questions is part of the subscription.", "subscribe");
   if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "The Claude API key isn't set up on the server yet.");
   const b = await readJson(request);
   const message = String(b.message || "").trim();
   if (!message) throw new HttpError(400, "Type a question first.");
   if (message.length > 2000) throw new HttpError(400, "Keep questions under 2,000 characters.");
   const day = clientDay(b.today);
+
+  const subscribed = isSubscribed(env, user);
+  const freeLim = freeLimit(env);
+  let freeRemainingAfter = 0;
+  if (!subscribed) {
+    if (freeLim <= 0) throw new HttpError(402, "Asking questions is part of the subscription.", "subscribe");
+    const claim = await env.DB.prepare("UPDATE users SET free_used = free_used + 1 WHERE id = ? AND free_used < ? RETURNING free_used").bind(user.id, freeLim).first();
+    if (!claim) throw new HttpError(402, `You've used your ${freeLim === 1 ? "free question" : freeLim + " free questions"}. Subscribe to keep asking.`, "subscribe");
+    freeRemainingAfter = Math.max(0, freeLim - claim.free_used);
+  }
 
   const limit = Number(env.DAILY_MESSAGE_LIMIT || 40);
   const used = await env.DB.prepare("INSERT INTO usage (user_id, day, count) VALUES (?, ?, 1) ON CONFLICT(user_id, day) DO UPDATE SET count = count + 1 RETURNING count").bind(user.id, day).first();
@@ -327,7 +340,7 @@ async function chat(env, request, user, ctx) {
     if (last && last.role === m.role) last.content += "\n\n" + m.content; else messages.push({ role: m.role, content: m.content });
   }
   while (messages.length && messages[0].role !== "user") messages.shift();
-  await env.DB.prepare("INSERT INTO messages (user_id, day, role, content, created_at) VALUES (?, ?, 'user', ?, ?)").bind(user.id, day, message, nowIso()).run();
+  const userRow = await env.DB.prepare("INSERT INTO messages (user_id, day, role, content, created_at) VALUES (?, ?, 'user', ?, ?) RETURNING id").bind(user.id, day, message, nowIso()).first();
 
   const base = {
     model: env.CLAUDE_MODEL || "claude-haiku-5-5",
@@ -364,11 +377,20 @@ async function chat(env, request, user, ctx) {
       }
       if (!full.trim()) throw new HttpError(502, "Claude didn't return an answer. Try again.");
       await env.DB.prepare("INSERT INTO messages (user_id, day, role, content, created_at) VALUES (?, ?, 'assistant', ?, ?)").bind(user.id, day, full.trim(), nowIso()).run();
-      send("done", { remaining: Math.max(0, limit - used.count) });
+      send("done", { remaining: subscribed ? Math.max(0, limit - used.count) : freeRemainingAfter, freeRemaining: subscribed ? 0 : freeRemainingAfter, subscribed });
     } catch (e) {
       if (!(e instanceof HttpError)) console.error("chat failed", e);
-      // Keep any partial answer so the next question still has it as context.
-      if (full.trim()) await env.DB.prepare("INSERT INTO messages (user_id, day, role, content, created_at) VALUES (?, ?, 'assistant', ?, ?)").bind(user.id, day, full.trim(), nowIso()).run().catch(() => {});
+      // Keep any partial answer so the next question still has it as context; if no text came back, roll back the unanswered turn and free/daily quota.
+      if (full.trim()) {
+        await env.DB.prepare("INSERT INTO messages (user_id, day, role, content, created_at) VALUES (?, ?, 'assistant', ?, ?)").bind(user.id, day, full.trim(), nowIso()).run().catch(() => {});
+      } else {
+        const rollback = [
+          env.DB.prepare("UPDATE usage SET count = CASE WHEN count > 0 THEN count - 1 ELSE 0 END WHERE user_id = ? AND day = ?").bind(user.id, day),
+        ];
+        if (userRow && userRow.id) rollback.push(env.DB.prepare("DELETE FROM messages WHERE id = ?").bind(userRow.id));
+        if (!subscribed) rollback.push(env.DB.prepare("UPDATE users SET free_used = CASE WHEN free_used > 0 THEN free_used - 1 ELSE 0 END WHERE id = ?").bind(user.id));
+        await env.DB.batch(rollback).catch(() => {});
+      }
       send("error", { message: e instanceof HttpError ? e.message : "Something went wrong answering that. Try again." });
     } finally {
       writer.close().catch(() => {});

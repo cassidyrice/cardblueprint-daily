@@ -98,9 +98,47 @@
 
   // --- chat log --------------------------------------------------------------
   function todays() { return history.filter(function (m) { return m.day === today; }); }
+  function freeLeft() { return me && !me.subscribed && me.billing ? Math.max(0, Number(me.billing.freeRemaining || 0)) : 0; }
+  function freeTotal() { return me && me.billing ? Math.max(0, Number(me.billing.freeLimit || 0)) : 0; }
+  function canAsk() { return Boolean(me && (me.subscribed || freeLeft() > 0)); }
+
+  function syncComposer() {
+    var inp = $("input");
+    if (!inp || !me) return;
+    if (me.subscribed) inp.placeholder = "Ask anything about today\u2026";
+    else if (freeLeft() === 1) inp.placeholder = "Ask anything\u2026 (1 free left)";
+    else if (freeLeft() > 1) inp.placeholder = "Ask anything\u2026 (" + freeLeft() + " free)";
+    else inp.placeholder = "Subscribe to keep asking\u2026";
+  }
+
+  function makeUnlockButton() {
+    var pw = document.createElement("button"); pw.type = "button";
+    var left = freeLeft();
+    if (left > 0) {
+      pw.className = "unlock trial";
+      pw.innerHTML = "<b>" + (left === 1 ? "1 free sample question left" : left + " free sample questions included") + "</b><span>Tap any prompt below or ask your own \u00b7 full daily access is " + esc(me.billing.price) + "</span>";
+    } else {
+      pw.className = "unlock";
+      pw.innerHTML = "<b>" + (freeTotal() > 0 ? "Keep asking your cards" : "Ask your cards anything") + "</b><span>" + esc(me.billing.price) + " \u00b7 up to " + me.billing.dailyLimit + " questions a day \u00b7 cancel anytime</span>";
+    }
+    pw.addEventListener("click", openPaywall);
+    return pw;
+  }
+
+  function appendUpgradeBanner() {
+    var log = $("log");
+    if (!log || !me || me.subscribed || freeLeft() > 0) return;
+    var old = log.querySelector(".unlock-end");
+    if (old) old.remove();
+    var pw = makeUnlockButton();
+    pw.classList.add("unlock-end");
+    log.appendChild(pw);
+    requestAnimationFrame(function () { log.scrollTop = log.scrollHeight; });
+  }
 
   function renderLog() {
     var log = $("log"); log.innerHTML = "";
+    syncComposer();
     var a = state.app, t = a.day.today.birth.card, p = a.year.current;
     if (!todays().length) {
       var hello = document.createElement("div"); hello.className = "hello";
@@ -112,10 +150,7 @@
         ideas.appendChild(b);
       });
       if (!me.subscribed) {
-        var pw = document.createElement("button"); pw.type = "button"; pw.className = "unlock";
-        pw.innerHTML = "<b>Ask your cards anything</b><span>" + esc(me.billing.price) + " \u00b7 up to " + me.billing.dailyLimit + " questions a day \u00b7 cancel anytime</span>";
-        pw.addEventListener("click", openPaywall);
-        hello.insertBefore(pw, hello.children[2] || null);
+        hello.insertBefore(makeUnlockButton(), hello.children[2] || null);
       }
       hello.appendChild(ideas); log.appendChild(hello);
     }
@@ -127,6 +162,7 @@
       }
       addBubble(m.role, m.content);
     });
+    if (todays().length && !me.subscribed && freeLeft() === 0) appendUpgradeBanner();
     log.scrollTop = log.scrollHeight;
   }
 
@@ -152,9 +188,10 @@
   function ask(text) {
     text = String(text || "").trim();
     if (!text || busy || !me) return;
-    if (!me.subscribed) { openPaywall(); return; }
+    if (!canAsk()) { openPaywall(); return; }
     refreshDay();
     var hello = document.querySelector(".hello"); if (hello) hello.remove();
+    var oldEnd = $("log").querySelector(".unlock-end"); if (oldEnd) oldEnd.remove();
     if (!todays().length) { var d = document.createElement("div"); d.className = "day"; d.textContent = "Today"; $("log").appendChild(d); }
     history.push({ role: "user", content: text, day: today });
     addBubble("user", text);
@@ -177,6 +214,9 @@
     }
     function onEvent(name, data) {
       if (name === "text") { got += data.delta || ""; paint(); }
+      else if (name === "done" && data && typeof data.freeRemaining === "number" && me && me.billing) {
+        me.billing.freeRemaining = data.freeRemaining;
+      }
       else if (name === "error") failed = data.message || "Something went wrong.";
     }
 
@@ -185,7 +225,7 @@
         if (!res.ok || !res.body) {
           return res.json().catch(function () { return {}; }).then(function (d) {
             if (res.status === 401) { me = null; showAuth("login", "Your session ended. Sign in again."); }
-            if (res.status === 402) { me.subscribed = false; openPaywall(); }
+            if (res.status === 402) { me.subscribed = false; if (me.billing) me.billing.freeRemaining = 0; syncComposer(); openPaywall(); }
             throw new Error(d.error || "That didn't go through.");
           });
         }
@@ -209,6 +249,8 @@
       .then(function () {
         bubble.innerHTML = md(got);
         history.push({ role: "assistant", content: got.trim(), day: today });
+        syncComposer();
+        if (!me.subscribed && freeLeft() === 0) appendUpgradeBanner();
       })
       .catch(function (e) {
         if (ctrl.signal.aborted) {
@@ -362,12 +404,18 @@
   // --- subscription ----------------------------------------------------------
   function openPaywall() {
     var sh = $("sheet"); sh.dataset.kind = "paywall";
-    sh.innerHTML = '<div class="seat">Subscription</div><h2>Ask your cards anything</h2>' +
-      '<p class="sub">Your daily assistant reads every question through the cards you\u2019re holding that day.</p>' +
+    var usedUp = !me.subscribed && freeTotal() > 0 && freeLeft() === 0;
+    var heading = usedUp ? "Keep asking your cards" : "Ask your cards anything";
+    var lead = usedUp
+      ? "You\u2019ve used your " + (freeTotal() === 1 ? "free question" : freeTotal() + " free questions") + ". Unlock daily questions across your spread and everyone on your list."
+      : "Your daily assistant reads every question through the cards you\u2019re holding that day.";
+    sh.innerHTML = '<div class="seat">Subscription</div><h2>' + esc(heading) + '</h2>' +
+      '<p class="sub">' + esc(lead) + '</p>' +
       '<div class="price"><b></b><span></span></div>' +
       '<ul class="perks"><li>Answers from today\u2019s card, your week, your 52-day period and your year</li><li>Questions about the people on your list and how your cards meet theirs</li><li>Any date, any year of your life, any card</li><li>Cancel anytime</li></ul>' +
       '<p class="small err" id="pwMsg"></p><div class="row"><button type="button" id="pwClose">Not now</button><a class="btnlink go" id="pwGo" rel="noopener">Subscribe</a></div>' +
-      '<p class="small">Payment is handled by Stripe. Your cards, alerts and people list stay free.</p>';
+      '<p class="small">Payment is handled by Stripe. Your cards, alerts and people list stay free.</p>' +
+      '<p class="legal"><a href="/terms">Terms of Service</a> \u00b7 <a href="/privacy">Privacy Policy</a></p>';
     sh.querySelector(".price b").textContent = me.billing.price;
     sh.querySelector(".price span").textContent = "Up to " + me.billing.dailyLimit + " questions a day";
     $("pwClose").onclick = closeSheet;
@@ -394,13 +442,15 @@
     sh.innerHTML = '<div class="seat">Account</div><h2></h2><p class="sub"></p>' +
       '<h3>Subscription</h3><p class="small" id="acSub" style="margin:0 0 8px"></p><div class="stack" id="acBill"></div><h3>Chat</h3>' +
       '<div class="stack"><button type="button" id="acClear">Clear chat history</button><button type="button" id="acOut">Sign out</button></div>' +
+      '<h3>Legal</h3><div class="stack"><a class="btnlink" href="/terms">Terms of Service</a><a class="btnlink" href="/privacy">Privacy Policy</a></div>' +
       '<h3>Delete account</h3><p class="small" style="margin:0 0 8px">Removes your account, people list and chat history for good.</p>' +
       '<form class="addform" id="acDel"><label class="full">Your password<input id="acPw" type="password" autocomplete="current-password" required></label><button type="submit" style="background:var(--ink)">Delete my account</button></form>' +
       '<p class="small err" id="acMsg"></p><div class="row" style="margin-top:14px"><button type="button" id="acClose">Close</button></div>';
     sh.querySelector("h2").textContent = me.name;
     sh.querySelector(".sub").textContent = me.email + " \u00b7 born " + state.app.birthdateDisplay;
     var renew = me.renews ? new Date(me.renews * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "";
-    $("acSub").textContent = !me.billing.required ? "No subscription needed right now." : me.subscribed ? "Active: " + me.billing.price + ", up to " + me.billing.dailyLimit + " questions a day." + (renew ? " Current period ends " + renew + "." : "") : me.status === "past_due" ? "Your last payment didn\u2019t go through. Update your card to keep asking questions." : "Not subscribed. Your cards and people list are free; asking questions is " + me.billing.price + ".";
+    var freeNote = freeTotal() > 0 ? (freeLeft() > 0 ? " (" + freeLeft() + " free " + (freeLeft() === 1 ? "question" : "questions") + " left)" : " (" + freeTotal() + " of " + freeTotal() + " free questions used)") : "";
+    $("acSub").textContent = !me.billing.required ? "No subscription needed right now." : me.subscribed ? "Active: " + me.billing.price + ", up to " + me.billing.dailyLimit + " questions a day." + (renew ? " Current period ends " + renew + "." : "") : me.status === "past_due" ? "Your last payment didn\u2019t go through. Update your card to keep asking questions." : "Not subscribed" + freeNote + ". Your cards and people list are free; daily access is " + me.billing.price + ".";
     if (me.billing.required && !me.subscribed) { var sb = document.createElement("button"); sb.type = "button"; sb.textContent = "Subscribe"; sb.style.cssText = "background:var(--red);color:#fff;border-color:var(--red)"; sb.onclick = openPaywall; $("acBill").appendChild(sb); }
     if (me.billing.portalUrl && me.status !== "none") { var pl = document.createElement("a"); pl.className = "btnlink"; pl.href = me.billing.portalUrl; pl.rel = "noopener"; pl.textContent = "Manage or cancel subscription"; $("acBill").appendChild(pl); }
     $("acClose").onclick = closeSheet;

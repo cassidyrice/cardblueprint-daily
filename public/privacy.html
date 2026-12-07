@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<title>Privacy Policy · Card Blueprint Daily</title>
+<style>
+  :root { --ink: #111111; --soft: #5b5b5b; --line: #e4e4e4; --grid: #f1f1f1; --red: #c4122f; --red-deep: #8f0c22; --paper: #ffffff; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink); background: var(--paper);
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 24px 24px;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) 20px calc(44px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.88); min-height: 100vh; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+  .brand { font-family: Georgia, "Times New Roman", serif; font-size: 19px; text-decoration: none; color: var(--ink); }
+  .brand b { color: var(--red); font-weight: 400; }
+  .back { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid var(--ink); border-radius: 999px; background: var(--paper); color: var(--ink); text-decoration: none; font-size: 14px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 30px; line-height: 1.2; margin: 0 0 6px; }
+  .updated { font-size: 14px; color: var(--soft); margin: 0 0 22px; }
+  .card { background: var(--paper); border: 1px solid var(--ink); border-radius: 14px; padding: 20px; }
+  h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 20px; margin: 22px 0 6px; }
+  h2:first-child { margin-top: 0; }
+  p, ul { margin: 0 0 12px; }
+  ul { padding-left: 20px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--red-deep); }
+  .foot { margin-top: 20px; font-size: 14px; color: var(--soft); display: flex; flex-wrap: wrap; gap: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="/">Card <b>Blueprint</b> Daily</a>
+    <a class="back" href="/">&#8592; Back to app</a>
+  </div>
+  <h1>Privacy Policy</h1>
+  <p class="updated">Last updated: December 7, 2026</p>
+
+  <main class="card">
+    <h2>Who we are</h2>
+    <p>Card Blueprint Daily (<a href="https://app.cardblueprints.com">app.cardblueprints.com</a>) and <a href="https://cardblueprints.com">cardblueprints.com</a> are operated by Cassidy Rice (Cassidy Rice Company). Questions or privacy requests can be sent to <a href="mailto:52xseven@mail.grokbot.com">52xseven@mail.grokbot.com</a>.</p>
+
+    <h2>What we collect and why</h2>
+    <ul>
+      <li><strong>Account details:</strong> Your first name, email address, birth date (used to calculate your Cardology spreads), and a password stored only as a salted PBKDF2-SHA256 hash—never in plain text.</li>
+      <li><strong>Important People list:</strong> If you add people to your list, we store the name, birth date, and optional relationship label you enter so the app can compute shared card days and answer questions about them. Only add people whose birth dates you are comfortable storing.</li>
+      <li><strong>Questions, answers &amp; usage counts:</strong> We store the questions you ask, the answers returned, your daily question count, and how many free sample questions you have used so your chat history persists across devices and quotas stay accurate.</li>
+      <li><strong>Subscription identifiers:</strong> Payments happen on Stripe&rsquo;s hosted checkout; we never see or store your card number or CVV. We store your Stripe customer ID, subscription ID, status, and current billing-period end date so your account stays in sync with Stripe.</li>
+    </ul>
+
+    <h2>Cookies &amp; birthday handoff</h2>
+    <p>Card Blueprint Daily uses strictly necessary first-party cookies only—no advertising trackers or third-party ad pixels:</p>
+    <ul>
+      <li><strong><code>cb_session</code>:</strong> An HttpOnly session cookie (stored on the server only as a SHA-256 hash) that keeps you signed in for up to 30 days.</li>
+      <li><strong><code>cb_start</code>:</strong> If you tap into the app from <a href="https://cardblueprints.com">cardblueprints.com</a>, your birth date and optional starter question travel in an HTTP POST body (never in the URL), sit in a 10-minute cookie to prefill the sign-up form, and are deleted immediately once read.</li>
+    </ul>
+
+    <h2>Where data goes when you ask a question</h2>
+    <p>Account records live in a Cloudflare D1 database. When you submit a question, our Cloudflare Worker calculates your cards and sends your question, calculated spread context, and any saved names/birth dates relevant to your prompt to Anthropic&rsquo;s Claude API (<a href="https://www.anthropic.com/privacy">Anthropic Privacy Policy</a>) to stream back the answer. We do not sell your personal information.</p>
+
+    <h2>Deleting your history or account</h2>
+    <p>Inside the app, open <strong>Account</strong> at any time to:</p>
+    <ul>
+      <li><strong>Clear chat history:</strong> Permanently deletes your stored messages immediately.</li>
+      <li><strong>Delete my account:</strong> Cancels any active Stripe subscription and permanently deletes your user record, sessions, saved people list, usage counts, and chat history from our database.</li>
+    </ul>
+    <p>Expired sign-in sessions and short-window login rate-limit counters are purged automatically by a daily background job.</p>
+
+    <h2>Contact</h2>
+    <p>Email <a href="mailto:52xseven@mail.grokbot.com">52xseven@mail.grokbot.com</a> with any privacy question or deletion request. Full site-wide disclosures (including retired historical report products) are also published at <a href="https://cardblueprints.com/privacy-policy">cardblueprints.com/privacy-policy</a>.</p>
+  </main>
+
+  <div class="foot">
+    <a href="/">Card Blueprint Daily</a>
+    <a href="/terms">Terms of Service</a>
+    <a href="https://cardblueprints.com/privacy-policy">Full Site Privacy Policy</a>
+    <a href="https://cardblueprints.com">cardblueprints.com</a>
+  </div>
+</div>
+</body>
+</html>
