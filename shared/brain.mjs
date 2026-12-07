@@ -1,9 +1,14 @@
-/* Card Blueprints daily assistant: context builder and engine tools.
- * Shared by the Worker (builds the Claude prompt, runs tools) and the browser
- * (card strip, people alerts). Everything is computed from the vendored
- * cardblueprints.com engine bundle passed in as CB. */
-export function makeBrain(CB, BIRTHDATE, ownerName) {
+/* Card Blueprints daily companion assistant: 4-system context builder and engine tools.
+ * Shared by the Worker (builds the OpenRouter prompt, runs tools) and the browser
+ * (companion cards, people alerts). Everything is computed deterministically from the
+ * vendored cardblueprints.com engine bundle (CB) and optional QuadCompanion (Q). */
+export function makeBrain(CB, BIRTHDATE, ownerName, quadOpts) {
   "use strict";
+  var Q = quadOpts && quadOpts.quad ? quadOpts.quad : null;
+  var BIRTH_TIME = (quadOpts && quadOpts.birthTime) || "";
+  var BIRTH_CITY = (quadOpts && quadOpts.birthCity) || "";
+  var VOICE = quadOpts && quadOpts.voice === "anxiety" ? "anxiety" : "grounded";
+
   function isoLocal(d) {
     d = d || new Date();
     var p = function (n) { return String(n).padStart(2, "0"); };
@@ -47,7 +52,62 @@ export function makeBrain(CB, BIRTHDATE, ownerName) {
   function build(todayIso) {
     var app = CB.buildCardApp(BIRTHDATE, todayIso);
     var lib = CB.appReadingLibrary(app);
-    return { app: app, lib: lib };
+    var quad = null;
+    if (Q && typeof Q.computeQuadProfile === "function") {
+      try {
+        quad = Q.computeQuadProfile({
+          birthdate: BIRTHDATE,
+          targetDate: todayIso,
+          fullName: ownerName || "",
+          birthTime: BIRTH_TIME,
+          city: BIRTH_CITY,
+        });
+      } catch (_e) {
+        quad = null;
+      }
+    }
+    return { app: app, lib: lib, quad: quad };
+  }
+
+  function quadBlock(quad) {
+    if (!quad || !quad.layers) return "";
+    var eb = quad.layers.earthBranches;
+    var ast = quad.layers.astrology;
+    var num = quad.layers.numerology;
+    var conf = quad.confluence;
+    var o = [];
+    o.push("\n## 4-SYSTEM SYNTHESIS (Cardology 45% + Chinese Earth Branches 20% + Tropical Astrology 20% + Numerology 15%)");
+    if (conf) {
+      o.push("Combined day alignment: " + conf.score + "/100 (" + conf.verdict + ").");
+      if (conf.grounded && conf.grounded.headline) o.push("Plain-language synthesis: " + conf.grounded.headline + " " + (conf.grounded.body || ""));
+      if (conf.locks && conf.locks.length) o.push("Supporting agreements: " + conf.locks.slice(0, 3).map(function (x) { return x.label || x.summary || String(x); }).join(" | "));
+      if (conf.tensions && conf.tensions.length) o.push("Friction points to watch: " + conf.tensions.slice(0, 3).map(function (x) { return x.label || x.summary || String(x); }).join(" | "));
+    }
+    if (eb && eb.natal) {
+      o.push("Chinese Earth Branch: " + eb.natal.fullSign + " (" + eb.natal.trineName + "). Allies: " + eb.natal.trineAllies.join(", ") + "; Secret Friend: " + eb.natal.secretFriend + "; Clash: " + eb.natal.clash + ".");
+      if (eb.activeLunarYear && eb.weather) {
+        o.push("Active lunar year weather: " + eb.activeLunarYear.fullSign + " year -> " + eb.weather.label + ". " + eb.weather.summary + " Watch for: " + eb.weather.watchFor);
+      }
+    }
+    if (ast && ast.natal && ast.natal.byKey) {
+      var sun = ast.natal.byKey.Sun, moon = ast.natal.byKey.Moon, asc = ast.natal.angles && ast.natal.angles.ascendant;
+      var astLine = "Tropical Astrology (NASA VSOP87): Sun in " + (sun ? sun.sign : "?") + ", Moon in " + (moon ? moon.sign : "?");
+      if (asc && ast.natal.hasAngles) astLine += ", Rising in " + asc.sign + (ast.natal.chartRuler ? " (chart ruler: " + ast.natal.chartRuler.planet + " in " + ast.natal.chartRuler.sign + ")" : "");
+      else astLine += " (no exact birth time entered, so Rising/Houses are omitted)";
+      o.push(astLine + ".");
+      if (ast.transits && ast.transits.hits && ast.transits.hits.length) {
+        o.push("Active sky transits today: " + ast.transits.hits.slice(0, 4).map(function (h) { return typeof h === "string" ? h : (h.label || h.summary || ""); }).filter(Boolean).join("; "));
+      }
+    }
+    if (num && num.lifePath) {
+      var nLine = "Numerology: Life Path " + num.lifePath.label + " (" + (num.lifePath.meaning ? num.lifePath.meaning.archetype : "") + ")";
+      if (num.methodDivergence && num.lifePathComponent) nLine += " / Component method " + num.lifePathComponent.label;
+      if (num.birthday) nLine += "; Birth Day " + num.birthday.label;
+      if (num.timing) nLine += "; Personal Year " + num.timing.personalYear.label + ", Personal Day " + num.timing.personalDay.label;
+      if (num.currentPinnacle) nLine += "; Current Pinnacle " + num.currentPinnacle.number + " (ages " + num.currentPinnacle.startAge + "-" + (num.currentPinnacle.endAge || "onward") + ")";
+      o.push(nLine + ".");
+    }
+    return o.join("\n");
   }
 
   /** The full dossier the assistant answers from. */
@@ -57,7 +117,7 @@ export function makeBrain(CB, BIRTHDATE, ownerName) {
     var dayIn = Math.round((Date.parse(a.today) - Date.parse(cur.start)) / 86400000) + 1;
 
     o.push("# CARD BLUEPRINT for birthdate " + a.birthdateDisplay + " (age " + a.age + ")");
-    o.push("Today is " + a.todayLabel + ". All timing below was computed by the Card Blueprints engine for this date.");
+    o.push("Today is " + a.todayLabel + ". All timing below was computed deterministically for this date.");
 
     o.push("\n## RIGHT NOW (use these first)");
     o.push("TODAY'S CARD (" + td.label + "): birth-card stream " + line(td.birth) + "\n  ruling-card stream " + line(td.ruling));
@@ -78,6 +138,8 @@ export function makeBrain(CB, BIRTHDATE, ownerName) {
     if (pn) o.push("  Period card in love: " + pn.love + "\n  Period card at work: " + pn.work);
     var dn = notes(td.birth.card.code);
     if (dn) o.push("  Today's card in love: " + dn.love + "\n  Today's card at work: " + dn.work);
+
+    if (state.quad) o.push(quadBlock(state.quad));
 
     o.push("\n## NEXT 6 DAYS (daily cards, birth stream / ruling stream)");
     a.day.next.forEach(function (d) {
@@ -125,17 +187,28 @@ export function makeBrain(CB, BIRTHDATE, ownerName) {
   var METHOD = CB.GUIDE.split("## Reader voice")[0].trim();
 
   function systemText(state, ppl) {
+    var voiceRules = VOICE === "anxiety"
+      ? [
+        "- Voice mode is ANXIETY STYLE: write in lowercase, short clipped sentences, blunt, dry, slightly surreal, zero exclamation marks, zero em-dashes, zero pep talks. Still stay 100% grounded in the real cards, seats, and 4-system facts below.",
+        "- Keep replies punchy: 60 to 130 words, short lines, **bold** card codes. End with one sharp line they cannot ignore.",
+      ]
+      : [
+        "- Voice mode is WARM & GROUNDED: write like a clear, human friend reading their chart at a kitchen table. Direct, warm, zero hype, zero em-dashes.",
+        "- Keep replies easy to read on a phone: usually 90 to 190 words, short paragraphs, **bold** card codes. End with one concrete thing to do today when it fits. Go deeper when they ask for a full breakdown.",
+      ];
+
     return [
-      "You are the personal Card Blueprints daily assistant for one person" + (ownerName ? ", " + ownerName : "") + ", born " + state.app.birthdateDisplay + ". They open you each day and ask anything: work, money, relationships, decisions, timing, mood, what to focus on.",
+      "You are the personal Card Blueprints companion for one person" + (ownerName ? ", " + ownerName : "") + ", born " + state.app.birthdateDisplay + ". They open you to understand themselves, their timing, their monthly/yearly cycles, their family and children, and everyday decisions.",
       "",
       "How to answer:",
-      "- Answer the actual question first, in plain practical language, then show which of their cards the answer comes from.",
-      "- Always read the question through the cards active RIGHT NOW (today's card, this week's card, the current 52-day period, the year cards), layered on the birth card and planetary ruling card. Name the card code and its seat, e.g. \"your period card, J♣ in Uranus\".",
-      "- Use only the card data in the blueprint below or returned by your tools. Never invent a card, date, or meaning. If they ask about another date, another year of life, or a card not in the blueprint, call a tool.",
-      "- Cards describe patterns and timing, not fate. No predictions, no guarantees. For decisions, lay out what the cards favor and caution, and leave the choice with them. For health, legal or financial questions, give the card pattern only and say it is not professional advice.",
-      "- Keep replies short for a phone: usually 80 to 180 words, short paragraphs, **bold** card codes. End with one concrete thing to do today when it fits. Longer only when asked.",
-      "- When they ask about someone on their IMPORTANT PEOPLE list, read that person's cards against theirs: the lifetime seats each holds in the other's spread, what each is carrying right now, and any upcoming shared days. Describe the dynamic and what to try; never tell them what the other person thinks or will do, and never pass a verdict on the person or the relationship. If they name someone not on the list, ask for the birthday or suggest adding them under People.",
-      "- Speak to them as \"you\". No horoscope cliches, no \"the universe\", no \"energy\" or \"manifest\".",
+      "- Answer the actual question first in plain, practical language, then show which cards and supporting layers the answer comes from.",
+      "- Cardology (45%) is the primary timing spine: read the question through today's card, this week's card, the current 52-day period, and the year cards, layered on their Birth Card and Planetary Ruling Card. Name the card code and seat, e.g. \"your period card, **J♣** in Uranus\".",
+      "- Layer in their Chinese Earth Branch (lunar year weather), NASA Tropical Astrology (Sun/Moon/transits), and Numerology (Life Path, Personal Year/Day) when it adds real clarity. Speak in plain English; never mention third-party system brands or jargon dumps.",
+      "- Use only the computed data in the dossier below or returned by your tools. Never invent a card, date, transit, or meaning. If they ask about another date, another month, another year of life, or a card not in the dossier, call a tool.",
+      "- Patterns and timing are weather, not fate. No fatalism, no guarantees, no curses or doom. For decisions, lay out what the timing favors and cautions, and leave the choice with them. For health, legal, or financial questions, give the timing pattern only and note it is not professional advice.",
+      "- When they ask about someone on their FAMILY & IMPORTANT PEOPLE list, check their role first. If the person's role is `child`, ALWAYS use warm, supportive parenting guidance focused on emotional needs, learning style, triggers, and how to help them thrive, never romantic or adult work framing. For partners, family, or work contacts, read the lifetime seats and shared timing without passing verdicts or claiming to know what the other person thinks. If they name someone not on the list, ask for the birthday or suggest adding them in My Family.",
+      "- Speak to them as \"you\". Never use horoscope cliches, \"the universe\", \"energy\", \"manifest\", or em-dashes.",
+      ...voiceRules,
       "",
       METHOD,
       "",
@@ -164,15 +237,15 @@ export function makeBrain(CB, BIRTHDATE, ownerName) {
   function tools(ppl) {
     var extra = ppl && ppl.people.length ? [{
       name: "person_cards",
-      description: "Full card details for someone on the Important People list: who they are (birth and ruling card write-ups), their year cards, current period, week and daily card, plus every link between their cards and this person's. Optional date (YYYY-MM-DD) for their timing on another day.",
+      description: "Full card and 4-system details for someone on the Family & Important People list: who they are, their role (partner/child/family/work), year cards, current period, week and daily card, plus every link with this person. Optional date (YYYY-MM-DD).",
       inputSchema: { type: "object", properties: { name: { type: "string" }, date: { type: "string" } }, required: ["name"] },
       execute: function (input) {
         var q = String(input.name || "").toLowerCase().trim();
         var hit = ppl.people.filter(function (x) { return x.p.name.toLowerCase() === q; })[0] || ppl.people.filter(function (x) { return x.p.name.toLowerCase().indexOf(q) >= 0; })[0];
         if (!hit) throw new Error("no one named " + input.name + " on the list. Names: " + ppl.people.map(function (x) { return x.p.name; }).join(", "));
         var a = input.date ? CB.buildCardApp(hit.p.birthdate, String(input.date)) : hit.app, y = a.year, id = a.identity.birth, r = a.identity.ruling[0];
-        return {
-          name: hit.p.name, relationship: hit.p.relation || null, birthdate: a.birthdateDisplay, age: a.age, asOf: a.todayLabel,
+        var out = {
+          name: hit.p.name, role: hit.p.role || "partner", relationship: hit.p.relation || null, birthdate: a.birthdateDisplay, age: a.age, asOf: a.todayLabel,
           birthCard: { card: nm(id), core: id.coreIdentity, sweetSpot: id.sweetSpot, shadow: id.shadow, cost: id.cost, watchFor: id.watchFor, gifts: id.gifts },
           rulingCard: r ? { card: nm(r), core: r.coreIdentity, sweetSpot: r.sweetSpot, shadow: r.shadow } : null,
           today: line(a.day.today.birth), week: nm(a.week.current.birth) + " (" + a.week.current.startLabel + " to " + a.week.current.endLabel + ")",
@@ -180,34 +253,82 @@ export function makeBrain(CB, BIRTHDATE, ownerName) {
           year: { range: y.startLabel + " to " + y.endLabel, longRange: nm(y.birth.longRange), pluto: nm(y.birth.pluto), result: nm(y.birth.result), environment: nm(y.environment), displacement: nm(y.displacement), periods: y.periods.map(function (p) { return p.planet + " " + p.startLabel + "-" + p.endLabel + " " + p.birth.card.code; }) },
           lifetimeLinks: hit.permanent, thisYearLinks: hit.yearLinks, upcomingSharedDays: hit.alerts.slice(0, 12).map(function (e) { return e.when + ": " + e.title; }),
         };
+        if (hit.quadSummary) out.fourSystem = hit.quadSummary;
+        if (hit.p.role === "child") out.framingNote = "This person is the user's child. Focus on parenting support, emotional needs, learning rhythm, and strengths.";
+        return out;
       },
     }] : [];
-    return extra.concat([
+
+    var monthlyTool = Q && typeof Q.computeMonthlyReading === "function" ? [{
+      name: "monthly_reading",
+      description: "Compute a full monthly forecast for any month (YYYY-MM): active 52-day periods during that month, average confluence score, best days to lean in, slow days to protect, Moon phase highlights, and monthly reflection prompt.",
+      inputSchema: { type: "object", properties: { yearMonth: { type: "string", description: "YYYY-MM, e.g. 2026-12" } }, required: ["yearMonth"] },
+      execute: function (input) {
+        var ym = String(input.yearMonth || "").trim();
+        if (!/^\d{4}-\d{2}$/.test(ym)) throw new Error("yearMonth must be YYYY-MM");
+        var m = Q.computeMonthlyReading({ birthdate: BIRTHDATE, yearMonth: ym, fullName: ownerName || "", birthTime: BIRTH_TIME, city: BIRTH_CITY });
+        return {
+          month: m.monthLabel, avgScore: m.avgScore,
+          periods: (m.periodsInMonth || []).map(function (p) { return p.planet + " (" + p.cardCode + ", " + p.range + ")"; }),
+          bestDays: (m.bestDays || []).slice(0, 4).map(function (d) { return d.date + " (" + d.score + "/100, " + d.cardCode + "): " + d.reason; }),
+          slowDays: (m.slowDays || []).slice(0, 3).map(function (d) { return d.date + " (" + d.score + "/100, " + d.cardCode + "): " + d.reason; }),
+          overview: (m.overviewParagraphs || []).join(" "),
+          prompt: m.monthlyPrompt,
+        };
+      },
+    }] : [];
+
+    return extra.concat(monthlyTool).concat([
       {
         name: "cards_on_date",
-        description: "Run the Card Blueprints engine for this person on any date (past or future, on or after their birthdate). Returns that day's daily card, week card, 52-day period card and year cards.",
+        description: "Run the Card Blueprints engine for this person on any date (past or future, on or after their birthdate). Returns that day's daily card, week card, 52-day period card, year cards, and 4-system day score.",
         inputSchema: { type: "object", properties: { date: { type: "string", description: "YYYY-MM-DD" } }, required: ["date"] },
         execute: function (input) {
-          var a = CB.buildCardApp(BIRTHDATE, String(input.date));
+          var ds = String(input.date);
+          var a = CB.buildCardApp(BIRTHDATE, ds);
           var y = a.year;
-          return {
+          var res = {
             date: a.todayLabel, age: a.age,
             daily: { birth: line(a.day.today.birth), ruling: line(a.day.today.ruling) },
             week: { range: a.week.current.startLabel + " to " + a.week.current.endLabel, planet: a.week.current.planet, birth: line(a.week.current.birth), ruling: nm(a.week.current.ruling) },
             period: { planet: y.current.planet, range: y.current.startLabel + " to " + y.current.endLabel, domain: y.current.domain, birth: line(y.current.birth), ruling: nm(y.current.ruling) },
             year: { range: y.startLabel + " to " + y.endLabel, longRange: nm(y.birth.longRange), pluto: nm(y.birth.pluto), result: nm(y.birth.result), environment: nm(y.environment), displacement: nm(y.displacement) },
           };
+          if (Q && typeof Q.computeQuadProfile === "function") {
+            try {
+              var qp = Q.computeQuadProfile({ birthdate: BIRTHDATE, targetDate: ds, fullName: ownerName || "", birthTime: BIRTH_TIME, city: BIRTH_CITY });
+              res.fourSystem = {
+                score: qp.confluence.score,
+                verdict: qp.confluence.verdict,
+                lunarYear: qp.layers.earthBranches.activeLunarYear.fullSign + " (" + qp.layers.earthBranches.weather.label + ")",
+                personalYear: qp.layers.numerology.timing.personalYear.label,
+                personalDay: qp.layers.numerology.timing.personalDay.label,
+              };
+            } catch (_e) {}
+          }
+          return res;
         },
       },
       {
         name: "year_of_life",
-        description: "Card codes for a whole birthday year at a given age (0-89): the seven period cards, Pluto, Result, Long Range, Environment and Displacement for both the birth-card and ruling-card streams.",
+        description: "Card codes and life era context for a whole birthday year at a given age (0-89): the seven period cards, Pluto, Result, Long Range, Environment, Displacement, Personal Year, and Lunar Year.",
         inputSchema: { type: "object", properties: { age: { type: "integer" } }, required: ["age"] },
         execute: function (input) {
+          var ageNum = Number(input.age);
           var a = CB.buildCardApp(BIRTHDATE, isoLocal());
-          var row = a.life[Number(input.age)];
+          var row = a.life[ageNum];
           if (!row) throw new Error("age must be 0-89");
-          return { age: row.age, birthdayYearStarts: a.birthdateDisplay.replace(/, \d{4}$/, "") + ", " + row.calendarYear, periodOrder: "Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune", birth: row.birth, ruling: row.ruling, environment: row.environment, displacement: row.displacement };
+          var out = { age: row.age, birthdayYearStarts: a.birthdateDisplay.replace(/, \d{4}$/, "") + ", " + row.calendarYear, periodOrder: "Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune", birth: row.birth, ruling: row.ruling, environment: row.environment, displacement: row.displacement };
+          if (Q && typeof Q.computeLifeEra === "function") {
+            try {
+              var era = Q.computeLifeEra({ birthdate: BIRTHDATE, age: ageNum, fullName: ownerName || "" });
+              out.lunarSign = era.lunarSign;
+              out.lunarWeather = era.lunarWeather;
+              out.personalYear = era.personalYear;
+              out.pinnacle = era.pinnacle;
+            } catch (_e) {}
+          }
+          return out;
         },
       },
       {
@@ -262,7 +383,6 @@ export function makeBrain(CB, BIRTHDATE, ownerName) {
       if ((k = kindOf(mine, tB))) push({ date: d, kind: "yours", card: tB, title: "Your " + k + " card (" + tB + ") is " + N + "'s card of the day", detail: "You are in " + N + "'s cards that day. They may be more tuned to you than usual." });
       if (tR && (k = kindOf(mine, tR))) push({ date: d, kind: "yours", card: tR, title: "Your " + k + " card (" + tR + ") is " + N + "'s ruling-stream card of the day", detail: "Your pattern shows up in how " + N + " carries themself that day." });
     }
-    // week cards (about 7.4 days) and 52-day period cards
     function windows(rows, list, mk) {
       rows.forEach(function (w) {
         if (w.end < todayIso || w.start > end) return;
@@ -274,7 +394,6 @@ export function makeBrain(CB, BIRTHDATE, ownerName) {
     windows(app.week.all, mine, function (w, k2) { return { date: w.start, end: w.end, kind: "yours", card: w.birth.card.code, title: "Your " + k2 + " card (" + w.birth.card.code + ") is " + N + "'s card for the week", detail: "For about a week, your pattern is the one " + N + " is working with." }; });
     windows(me.year.periods, theirs, function (w, k2) { return { date: w.start, end: w.end, kind: "theirs", card: w.birth.card.code, title: N + "'s " + k2 + " card (" + w.birth.card.code + ") is your " + w.planet + " period card", detail: "For this 52-day period, " + N + "'s card sits in your " + w.planet + " seat: " + w.domain + "." }; });
     windows(app.year.periods, mine, function (w, k2) { return { date: w.start, end: w.end, kind: "yours", card: w.birth.card.code, title: "Your " + k2 + " card (" + w.birth.card.code + ") is " + N + "'s " + w.planet + " period card", detail: "For this 52-day period, your card sits in " + N + "'s " + w.planet + " seat: " + w.domain + "." }; });
-    // same 52-day card at the same time
     me.year.periods.forEach(function (a1) {
       app.year.periods.forEach(function (a2) {
         if (a1.birth.card.code !== a2.birth.card.code) return;
@@ -282,7 +401,6 @@ export function makeBrain(CB, BIRTHDATE, ownerName) {
         if (s0 <= e0 && e0 >= todayIso && s0 <= end) push({ date: s0, end: e0, kind: "collide", card: a1.birth.card.code, title: "You and " + N + " hold the same period card: " + cname(a1.birth.card.code), detail: "You in " + a1.planet + ", " + N + " in " + a2.planet + ". Same card, two different seats, at the same time." });
       });
     });
-    // birthday
     var b = p.birthdate.split("-").map(Number);
     [0, 1].forEach(function (off) {
       var y0 = Number(todayIso.slice(0, 4)) + off, bd = new Date(Date.UTC(y0, b[1] - 1, b[2]));
@@ -296,7 +414,23 @@ export function makeBrain(CB, BIRTHDATE, ownerName) {
       push({ date: todayIso, end: end, kind: "collide", card: same[0].card, title: "You and " + N + " share the same card of the day on " + same.length + " of the next " + HORIZON + " days", detail: "Your daily cards run together almost every day. Expect to be working the same patterns at the same time." });
     }
     alerts.sort(function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : 0; });
-    return { p: p, app: app, alerts: alerts, permanent: [], yearLinks: [], summary: "" };
+
+    var quadSummary = null;
+    if (Q && typeof Q.computeQuadProfile === "function") {
+      try {
+        var pq = Q.computeQuadProfile({ birthdate: p.birthdate, targetDate: todayIso, fullName: p.name });
+        quadSummary = {
+          earthBranch: pq.layers.earthBranches.natal.fullSign,
+          lunarWeather: pq.layers.earthBranches.weather.label,
+          sunSign: pq.layers.astrology.natal.byKey.Sun && pq.layers.astrology.natal.byKey.Sun.sign,
+          moonSign: pq.layers.astrology.natal.byKey.Moon && pq.layers.astrology.natal.byKey.Moon.sign,
+          lifePath: pq.layers.numerology.lifePath.label,
+          personalYear: pq.layers.numerology.timing.personalYear.label,
+        };
+      } catch (_e) {}
+    }
+
+    return { p: p, app: app, alerts: alerts, permanent: [], yearLinks: [], summary: "", quadSummary: quadSummary };
   }
 
   /** Build context for the whole list. Resolves { people, alerts, errors }. */
@@ -323,13 +457,21 @@ export function makeBrain(CB, BIRTHDATE, ownerName) {
   }
 
   function peopleBlock(ppl) {
-    if (!ppl || !ppl.people.length) return "\n## IMPORTANT PEOPLE\nNone added yet. They can add people (name and birthday) with the People button.";
-    var o = ["\n## IMPORTANT PEOPLE (their list; cards computed by the same engine)"];
+    if (!ppl || !ppl.people.length) return "\n## FAMILY & IMPORTANT PEOPLE\nNone added yet. They can add family or important people in My Family.";
+    var o = ["\n## FAMILY & IMPORTANT PEOPLE (computed by the same engine)"];
     ppl.people.forEach(function (x) {
       var a = x.app, id = a.identity.birth, r = a.identity.ruling[0], y = a.year;
-      o.push("### " + x.p.name + (x.p.relation ? " (" + x.p.relation + ")" : "") + ", born " + a.birthdateDisplay + ", age " + a.age);
+      var roleTag = x.p.role || "partner";
+      var label = x.p.relation ? roleTag + " / " + x.p.relation : roleTag;
+      o.push("### " + x.p.name + " (" + label + "), born " + a.birthdateDisplay + ", age " + a.age);
+      if (roleTag === "child") {
+        o.push("[CHILD: frame answers around emotional support, learning style, triggers, and helping them thrive; never romantic or adult career framing.]");
+      }
       o.push("Birth card " + nm(id) + ". Core: " + id.coreIdentity + " Shadow: " + id.shadow);
       if (r) o.push("Ruling card " + nm(r) + ". Sweet spot: " + r.sweetSpot + " Shadow: " + r.shadow);
+      if (x.quadSummary) {
+        o.push("4-system snapshot: " + x.quadSummary.earthBranch + " (" + x.quadSummary.lunarWeather + "), Sun " + x.quadSummary.sunSign + ", Moon " + x.quadSummary.moonSign + ", Life Path " + x.quadSummary.lifePath + ", Personal Year " + x.quadSummary.personalYear + ".");
+      }
       o.push("Right now: today's card " + nm(a.day.today.birth) + "; week card " + nm(a.week.current.birth) + "; " + y.current.planet + " period (" + y.current.startLabel + " to " + y.current.endLabel + ") " + line(y.current.birth));
       o.push("Their year (" + y.startLabel + " to " + y.endLabel + "): Long Range " + nm(y.birth.longRange) + ", Pluto " + nm(y.birth.pluto) + ", Result " + nm(y.birth.result));
       o.push("Lifetime links with you: " + (x.permanent.length ? x.permanent.join(" | ") : "no direct life-spread seat in either direction; the connection runs through shared yearly cards and timing."));

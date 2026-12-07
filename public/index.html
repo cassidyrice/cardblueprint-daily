@@ -1,217 +1,487 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="color-scheme" content="light">
-<meta name="theme-color" content="#ffffff">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="format-detection" content="telephone=no">
-<meta name="apple-mobile-web-app-title" content="Card Blueprint">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icon.svg">
-<title>Card Blueprint Daily</title>
-<style>
-  :root {
-    --ink: #111111; --soft: #5b5b5b; --line: #e4e4e4; --grid: #f1f1f1;
-    --red: #c4122f; --red-deep: #8f0c22; --paper: #ffffff; --wash: #fafafa;
-  }
-  * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
-  body {
-    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    color: var(--ink); background: var(--paper);
-    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-    background-size: 24px 24px;
-    -webkit-text-size-adjust: 100%;
-  }
-  button { font: inherit; color: inherit; cursor: pointer; }
-  .app { max-width: 640px; height: 100%; margin: 0 auto; display: flex; flex-direction: column; background: rgba(255,255,255,.72); border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
-
-  header { padding: 12px 16px 0; border-bottom: 1px solid var(--line); background: var(--paper); }
-  .top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-  .brand { font-family: Georgia, "Times New Roman", serif; font-size: 17px; letter-spacing: .01em; white-space: nowrap; }
-  .brand b { color: var(--red); font-weight: 400; }
-  .date { font-size: 13px; color: var(--soft); white-space: nowrap; }
-  .newchat { border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 4px 10px; font-size: 13px; white-space: nowrap; }
-
-  .strip { display: flex; gap: 8px; overflow-x: auto; padding: 12px 0 12px; margin: 0 -16px; padding-left: 16px; padding-right: 16px; scrollbar-width: none; }
-  .strip::-webkit-scrollbar { display: none; }
-  .tile { flex: 0 0 auto; width: 108px; text-align: left; background: var(--paper); border: 1px solid var(--ink); border-radius: 10px; padding: 7px 9px 8px; position: relative; }
-  .tile .seat { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); white-space: nowrap; }
-  .tile .code { font-family: Georgia, serif; font-size: 27px; line-height: 1.15; display: flex; align-items: center; gap: 3px; }
-  .tile .when { font-size: 11px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tile.now { border-width: 2px; padding: 6px 8px 7px; }
-  .red { color: var(--red); }
-  .gem { display: inline-block; font-size: .8em; background: linear-gradient(145deg, #ff5a6e 0%, var(--red) 45%, var(--red-deep) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: var(--red); }
-  .gem.blk { background: linear-gradient(145deg, #6a6a6a 0%, #111 50%, #000 100%); -webkit-background-clip: text; background-clip: text; color: #111; }
-
-  main { flex: 1; overflow-y: auto; padding: 16px; scroll-behavior: smooth; }
-  .hello { margin: 4px 0 14px; }
-  .hello h1 { font-family: Georgia, serif; font-weight: 400; font-size: 23px; line-height: 1.25; margin: 0 0 6px; }
-  .hello p { margin: 0; color: var(--soft); font-size: 15px; }
-  .ideas { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
-  .idea { text-align: left; background: var(--paper); border: 1px solid var(--line); border-left: 3px solid var(--red); border-radius: 8px; padding: 10px 12px; font-size: 15px; }
-
-  .day { text-align: center; font-size: 12px; color: var(--soft); letter-spacing: .06em; text-transform: uppercase; margin: 14px 0 10px; }
-  .msg { margin: 0 0 12px; display: flex; }
-  .msg.user { justify-content: flex-end; }
-  .bubble { max-width: 88%; padding: 10px 13px; border-radius: 14px; overflow-wrap: anywhere; }
-  .user .bubble { background: var(--ink); color: #fff; border-bottom-right-radius: 4px; white-space: pre-wrap; }
-  .bot .bubble { background: var(--paper); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
-  .bubble p { margin: 0 0 8px; } .bubble p:last-child { margin-bottom: 0; }
-  .bubble ul, .bubble ol { margin: 0 0 8px; padding-left: 20px; }
-  .bubble h4 { margin: 4px 0 4px; font-size: 15px; }
-  .bubble strong { font-weight: 650; }
-  .thinking { color: var(--soft); font-style: italic; }
-  .err { color: var(--red-deep); font-size: 14px; }
-  .retry { margin-top: 6px; border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 3px 11px; font-size: 13px; }
-
-  #form { display: flex; gap: 8px; align-items: flex-end; padding: 10px 12px 12px; border-top: 1px solid var(--line); background: var(--paper); }
-  textarea { flex: 1; resize: none; font: inherit; color: inherit; border: 1px solid var(--ink); border-radius: 12px; padding: 10px 12px; max-height: 132px; background: var(--paper); outline-offset: 2px; }
-  .send { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 12px; border: 0; background: var(--red); color: #fff; font-size: 19px; }
-  .send:disabled { background: #cfcfcf; cursor: default; }
-  .notice { margin: 0; padding: 10px 16px; font-size: 14px; background: #fff5f6; border-top: 1px solid #f1c9cf; color: var(--red-deep); }
-  [hidden] { display: none !important; }
-
-  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: flex-end; justify-content: center; z-index: 5; }
-  .sheet { width: 100%; max-width: 640px; max-height: 82%; overflow-y: auto; background: var(--paper); border-radius: 16px 16px 0 0; padding: 18px 18px 22px; border-top: 3px solid var(--red); }
-  .sheet .seat { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
-  .sheet h2 { font-family: Georgia, serif; font-weight: 400; font-size: 24px; margin: 2px 0 2px; }
-  .sheet .sub { color: var(--soft); font-size: 14px; margin: 0 0 12px; }
-  .sheet dl { margin: 0 0 14px; } .sheet dt { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); margin-top: 10px; } .sheet dd { margin: 2px 0 0; }
-  .sheet .also { font-size: 14px; color: var(--soft); margin: 0 0 14px; }
-  .row { display: flex; gap: 8px; }
-  .row button { flex: 1; padding: 11px; border-radius: 10px; border: 1px solid var(--ink); background: var(--paper); }
-  .row .go { background: var(--ink); color: #fff; }
-
-  .badge { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 999px; background: var(--red); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
-  .alertbar { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid #f1c9cf; background: #fff5f6; padding: 9px 16px; font-size: 14px; color: var(--ink); }
-  .alertbar b { color: var(--red-deep); font-weight: 650; }
-  .alertbar .more { color: var(--soft); }
-  .sheet h3 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); font-weight: 500; margin: 18px 0 6px; }
-  .arow { display: block; width: 100%; text-align: left; background: var(--paper); border: 1px solid var(--line); border-left: 3px solid var(--ink); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; font-size: 14.5px; }
-  .arow.collide { border-left-color: var(--red); }
-  .arow.today { background: #fff5f6; }
-  .arow .w { display: block; font-size: 12px; color: var(--soft); }
-  .person { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; background: var(--paper); }
-  .person .nm { font-weight: 650; }
-  .person .meta { font-size: 13.5px; color: var(--soft); }
-  .person .cards { font-family: Georgia, serif; font-size: 18px; margin: 2px 0 4px; }
-  .person .links { font-size: 13.5px; margin: 6px 0 0; padding-left: 18px; }
-  .person .act { display: flex; gap: 8px; margin-top: 8px; }
-  .person .act button { border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 4px 12px; font-size: 13px; }
-  .person .act .go { background: var(--ink); color: #fff; border-color: var(--ink); }
-  .addform { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .addform label { font-size: 12px; color: var(--soft); display: block; }
-  .addform input { width: 100%; font: inherit; color: inherit; background: var(--paper); border: 1px solid var(--ink); border-radius: 8px; padding: 8px 10px; margin-top: 2px; }
-  .addform .full { grid-column: 1 / -1; }
-  .addform button { grid-column: 1 / -1; padding: 11px; border-radius: 10px; border: 0; background: var(--red); color: #fff; }
-  .small { font-size: 13px; color: var(--soft); margin: 8px 0 0; }
-
-  .authwrap { max-width: 440px; margin: 0 auto; padding: 44px 22px 32px; }
-  .authwrap .brand { font-size: 22px; margin-bottom: 26px; }
-  .authwrap h1 { font-family: Georgia, serif; font-weight: 400; font-size: 27px; margin: 0 0 6px; }
-  .authwrap .sub { color: var(--soft); margin: 0 0 20px; }
-  .authcard { background: var(--paper); border: 1px solid var(--ink); border-radius: 14px; padding: 18px; }
-  .authcard .addform { grid-template-columns: 1fr; }
-  .linkbtn { border: 0; background: none; padding: 10px 0; color: var(--red-deep); text-decoration: underline; font-size: 15px; }
-  .stack { display: flex; flex-direction: column; gap: 8px; }
-  .stack button { padding: 11px; border-radius: 10px; border: 1px solid var(--ink); background: var(--paper); text-align: left; }
-  .addform button:disabled, .send:disabled { opacity: .55; }
-
-  /* --- mobile fit ----------------------------------------------------------- */
-  html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
-  body { touch-action: manipulation; }
-  .app { height: 100vh; height: 100dvh; }
-  header { padding-top: calc(12px + env(safe-area-inset-top)); padding-left: calc(16px + env(safe-area-inset-left)); padding-right: calc(16px + env(safe-area-inset-right)); }
-  #form { padding-bottom: calc(12px + env(safe-area-inset-bottom)); padding-left: calc(12px + env(safe-area-inset-left)); padding-right: calc(12px + env(safe-area-inset-right)); }
-  .sheet { padding-bottom: calc(22px + env(safe-area-inset-bottom)); max-height: 86dvh; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-  .authwrap { padding-top: calc(44px + env(safe-area-inset-top)); padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
-  main { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-  .strip { scroll-snap-type: x proximity; scroll-padding-left: 16px; -webkit-overflow-scrolling: touch; }
-  .tile { scroll-snap-align: start; }
-  /* 44px touch targets; 16px inputs so iOS never zooms on focus */
-  .newchat { min-height: 40px; padding: 8px 13px; font-size: 14px; }
-  .person .act button, .retry { min-height: 40px; padding: 8px 14px; font-size: 14px; }
-  .addform input, textarea, input { font-size: 16px; }
-  .addform input { min-height: 46px; }
-  .addform button, .row button, .stack button, .btnlink { min-height: 48px; }
-  .idea { min-height: 46px; }
-  .send { width: 46px; height: 46px; }
-  button:active, .btnlink:active { opacity: .7; }
-  @media (max-width: 350px) { .brand .d { display: none; } }
-  @media (max-width: 380px) { .brand { font-size: 14px; } .newchat { padding: 8px 10px; font-size: 13px; } .tile { width: 100px; } .bubble { max-width: 92%; } }
-  @media (min-width: 700px) { .app { border-radius: 0; } }
-  @media (prefers-reduced-motion: reduce) { main { scroll-behavior: auto; } }
-  .boot { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-family: Georgia, serif; font-size: 22px; background: var(--paper); z-index: 9; }
-  .boot b { color: var(--red); font-weight: 400; margin: 0 .3em; }
-  /* --- subscription --------------------------------------------------------- */
-  .unlock { display: block; width: 100%; text-align: left; margin: 14px 0 0; padding: 13px 14px; border-radius: 10px; border: 0; background: var(--ink); color: #fff; }
-  .unlock.trial { background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink); }
-  .unlock.trial b { color: var(--red-deep); }
-  .unlock b { display: block; font-size: 16px; font-weight: 650; } .unlock span { font-size: 13.5px; opacity: .8; }
-  .legal { font-size: 13px; color: var(--soft); margin: 10px 0 0; }
-  .legal a { color: var(--soft); text-decoration: underline; }
-  .price { border: 1px solid var(--ink); border-radius: 12px; padding: 14px 16px; margin: 0 0 12px; }
-  .price b { display: block; font-family: Georgia, serif; font-weight: 400; font-size: 28px; } .price span { color: var(--soft); font-size: 14.5px; }
-  .perks { margin: 0 0 14px; padding-left: 20px; font-size: 15px; } .perks li { margin-bottom: 4px; }
-  .btnlink { display: flex; align-items: center; justify-content: center; flex: 1; padding: 11px; border-radius: 10px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); text-decoration: none; text-align: center; }
-  .btnlink.go { background: var(--red); border-color: var(--red); color: #fff; font-weight: 650; }
-</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#f8f8f8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="apple-mobile-web-app-title" content="Card Blueprints" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <title>Card Blueprints · Personal Companion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/app.css" />
 </head>
 <body>
-<div class="boot" id="boot">Card <b>Blueprint</b> Daily</div>
-<div class="authwrap" id="auth" hidden>
-  <div class="brand">Card <b>Blueprint</b> Daily</div>
-  <h1 id="authTitle"></h1>
-  <p class="sub" id="authSub"></p>
-  <div class="authcard">
-    <form class="addform" id="authForm">
-      <label id="fName">First name<input id="aName" maxlength="40" autocomplete="given-name"></label>
-      <label>Email<input id="aEmail" type="email" autocomplete="email" required></label>
-      <label>Password<input id="aPass" type="password" minlength="10" required></label>
-      <label id="fBirth">Birthday<input id="aBirth" type="date" min="1900-01-01" autocomplete="bday"></label>
-      <button type="submit" id="authGo"></button>
-    </form>
-    <p class="small" id="authPrice" hidden>Free: your cards, your people, overlap alerts, and 2 sample questions. Full daily access is $20/month (up to 40 questions/day). Cancel anytime.</p>
-    <p class="small" id="authMsg" role="status"></p>
-  </div>
-  <button class="linkbtn" id="authSwap" type="button"></button>
-  <p class="small">Card readings describe patterns, not predictions, and are not professional advice. You must be 18 or older.</p>
-  <p class="legal">By continuing, you agree to the <a href="/terms">Terms of Service</a> and <a href="/privacy">Privacy Policy</a>.</p>
-</div>
+  <div id="boot" class="boot">Loading your blueprint...</div>
 
-<div class="app" id="app" hidden>
-  <header>
-    <div class="top">
-      <div class="brand">Card <b>Blueprint</b><span class="d"> Daily</span></div>
-      <div style="display:flex;align-items:center;gap:6px">
-        <button class="newchat" id="peopleBtn" type="button">People<span class="badge" id="badge" hidden></span></button>
-        <button class="newchat" id="accountBtn" type="button">Account</button>
+  <!-- ==================== SIGN UP / SIGN IN ==================== -->
+  <div id="auth" class="auth-screen" hidden>
+    <main class="auth-card">
+      <div class="auth-brand">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M10 1.5L17.5 10L10 18.5L2.5 10L10 1.5Z" fill="#B30D29" />
+          <path d="M10 1.5L13.5 10L10 18.5L6.5 10L10 1.5Z" fill="#FFFFFF" fill-opacity="0.24" />
+        </svg>
+        <span class="brand-name">Card Blueprints</span>
       </div>
-    </div>
-    <div class="strip" id="strip" aria-label="Your current cards"></div>
-  </header>
+      <h1 id="authTitle" class="auth-title">Create your account</h1>
+      <p id="authSub" class="auth-sub">Your birthday sets your 4-system blueprint, monthly cycles, family guide, and daily AI companion.</p>
 
-  <button class="alertbar" id="alertbar" type="button" hidden></button>
-  <main id="log" aria-live="polite"></main>
+      <form id="authForm" class="auth-form">
+        <label id="fName" class="field">
+          <span class="field-label">First name</span>
+          <input id="aName" type="text" maxlength="40" autocomplete="given-name" required />
+        </label>
+        <label class="field">
+          <span class="field-label">Email</span>
+          <input id="aEmail" type="email" maxlength="200" autocomplete="email" required />
+        </label>
+        <label class="field">
+          <span class="field-label">Password (at least 10 characters)</span>
+          <input id="aPass" type="password" minlength="10" maxlength="200" autocomplete="new-password" required />
+        </label>
+        <label id="fBirth" class="field">
+          <span class="field-label">Your birthday</span>
+          <input id="aBirth" type="date" min="1900-01-01" required />
+        </label>
+        <button id="authGo" type="submit" class="btn btn-accent">Create account</button>
+      </form>
 
-  <p class="notice" id="notice" hidden></p>
-  <form id="form">
-    <textarea id="input" rows="1" maxlength="2000" enterkeyhint="send" autocapitalize="sentences" placeholder="Ask anything about today…" aria-label="Your question"></textarea>
-    <button class="send" id="send" type="submit" aria-label="Send">&#8593;</button>
-  </form>
-</div>
+      <p id="authMsg" class="small-msg" role="alert"></p>
 
-<div class="scrim" id="scrim" hidden>
-  <div class="sheet" role="dialog" aria-modal="true" id="sheet"></div>
-</div>
+      <div id="authPrice" class="auth-price">
+        <strong>Includes 2 sample questions</strong> with your personal AI companion, plus your Birth Card summary, today's card, and the interactive 52-card spread. Full companion access (all 4 blueprint chapters, monthly readings, life eras, whole-family &amp; child playbook, journal, and daily AI guide) is <strong>$20 a month</strong>, cancel anytime.
+      </div>
 
-<script src="/engine.js" defer></script>
-<script src="/app.js" defer></script>
+      <button id="authSwap" type="button" class="btn btn-secondary auth-swap">I already have an account</button>
+
+      <p class="legal"><a href="/terms">Terms of Service</a> &middot; <a href="/privacy">Privacy Policy</a></p>
+    </main>
+  </div>
+
+  <!-- ==================== SIGNED-IN COMPANION APP ==================== -->
+  <div id="app" hidden>
+    <header class="topbar" role="banner">
+      <div class="shell topbar-inner">
+        <a href="#blueprint" class="brand" data-nav="blueprint" aria-label="Card Blueprints Personal Companion">
+          <svg class="brand-mark" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M10 1.5L17.5 10L10 18.5L2.5 10L10 1.5Z" fill="#B30D29" />
+            <path d="M10 1.5L13.5 10L10 18.5L6.5 10L10 1.5Z" fill="#FFFFFF" fill-opacity="0.24" />
+          </svg>
+          <span class="brand-name">Card Blueprints</span>
+        </a>
+
+        <nav class="main-nav" aria-label="Main sections">
+          <button type="button" class="nav-link is-active" data-view="blueprint">Blueprint</button>
+          <button type="button" class="nav-link" data-view="cycles">Monthly &amp; Cycles</button>
+          <button type="button" class="nav-link" data-view="family">My Family <span id="badge" class="nav-badge" hidden>0</span></button>
+          <button type="button" class="nav-link" data-view="guide">How It Works</button>
+          <button type="button" class="nav-link" data-view="ask">Ask &amp; Journal</button>
+        </nav>
+
+        <div class="topbar-right">
+          <div class="segmented" role="group" aria-label="Reading style">
+            <button type="button" class="seg-btn is-active" data-voice="grounded" aria-pressed="true">Warm</button>
+            <button type="button" class="seg-btn" data-voice="anxiety" aria-pressed="false">Anxiety</button>
+          </div>
+          <button type="button" id="accountBtn" class="btn btn-secondary btn-sm">Account</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="shell reading-column" id="app-main">
+      <div id="notice" class="notice-bar" hidden role="status"></div>
+      <button type="button" id="alertbar" class="alert-ribbon" hidden></button>
+
+      <!-- Calm identity ribbon -->
+      <div class="identity-bar">
+        <div class="identity-summary">
+          <span id="id-card-badge" class="id-card-badge">--</span>
+          <div class="identity-text">
+            <div class="identity-title-line">
+              <span id="id-headline" class="identity-headline">Loading your blueprint...</span>
+              <span id="id-tier-pill" class="pill pill-lean">Free preview</span>
+            </div>
+            <div id="id-subline" class="identity-subline">Cardology &middot; Chinese Zodiac &middot; Astrology &middot; Numerology</div>
+          </div>
+        </div>
+        <div class="identity-actions">
+          <button type="button" id="btn-toggle-profile" class="btn btn-secondary btn-sm" aria-expanded="false">Birth details</button>
+        </div>
+      </div>
+
+      <form id="profile-drawer" class="card drawer-form" hidden>
+        <div class="form-grid-3">
+          <label class="field">
+            <span class="field-label">First name</span>
+            <input id="inp-name" type="text" maxlength="40" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span class="field-label">Reading date</span>
+            <input id="inp-date" type="date" required />
+          </label>
+          <label class="field">
+            <span class="field-label">Birth time (optional, 24h)</span>
+            <input id="inp-time" type="time" />
+          </label>
+        </div>
+        <div class="form-grid-3 form-row-gap">
+          <label class="field">
+            <span class="field-label">Birth city (optional, for Rising sign)</span>
+            <input id="inp-city" type="text" maxlength="80" placeholder="Kalispell, MT" autocomplete="off" />
+          </label>
+          <div class="field field-end">
+            <button type="submit" class="btn btn-primary">Save details</button>
+          </div>
+          <div class="field field-end">
+            <p id="profileMsg" class="small-msg" style="margin:0"></p>
+          </div>
+        </div>
+      </form>
+
+      <!-- ==================== TAB 1: YOUR BLUEPRINT ==================== -->
+      <section id="view-blueprint" class="view is-active" aria-labelledby="bp-h1">
+        <div class="section-head">
+          <div>
+            <h1 id="bp-h1" class="page-title">Your Personal Blueprint</h1>
+            <p class="page-sub">Read one calm chapter at a time: strengths, money potential, life purpose, and all four systems woven together.</p>
+          </div>
+          <div class="section-actions">
+            <button type="button" id="btn-ask-chapter" class="btn btn-primary btn-sm">Ask companion</button>
+            <button type="button" id="btn-copy-chapter" class="btn btn-secondary btn-sm">Copy chapter</button>
+          </div>
+        </div>
+
+        <div class="subtabs" role="tablist" aria-label="Blueprint chapters">
+          <button type="button" class="subtab is-active" role="tab" data-bp-tab="personality" aria-selected="true">Personality &amp; Gifts</button>
+          <button type="button" class="subtab" role="tab" data-bp-tab="money" aria-selected="false">Money &amp; Business</button>
+          <button type="button" class="subtab" role="tab" data-bp-tab="purpose" aria-selected="false">Purpose &amp; Karma</button>
+          <button type="button" class="subtab" role="tab" data-bp-tab="systems" aria-selected="false">All 4 Systems</button>
+        </div>
+
+        <article class="card story-card">
+          <div id="bp-chapter-content"></div>
+        </article>
+      </section>
+
+      <!-- ==================== TAB 2: MONTHLY & CYCLES ==================== -->
+      <section id="view-cycles" class="view" aria-labelledby="cyc-h1" hidden>
+        <div class="section-head">
+          <div>
+            <h1 id="cyc-h1" class="page-title">Monthly Readings &amp; Life Cycles</h1>
+            <p class="page-sub">Ongoing discovery across today, any calendar month, your 52-day chapters, and any age of your life.</p>
+          </div>
+          <a id="btn-export-ics" class="btn btn-primary btn-sm" href="#" download>Add today to Calendar</a>
+        </div>
+
+        <div class="subtabs" role="tablist" aria-label="Cycle views">
+          <button type="button" class="subtab is-active" role="tab" data-cyc-tab="today" aria-selected="true">Today</button>
+          <button type="button" class="subtab" role="tab" data-cyc-tab="month" aria-selected="false">Monthly Reading</button>
+          <button type="button" class="subtab" role="tab" data-cyc-tab="chapter" aria-selected="false">52-Day Chapters</button>
+          <button type="button" class="subtab" role="tab" data-cyc-tab="eras" aria-selected="false">Life Eras (Any Age)</button>
+          <button type="button" class="subtab" role="tab" data-cyc-tab="dates" aria-selected="false">Best Days</button>
+        </div>
+
+        <div id="cyc-pane-today" class="cyc-pane">
+          <article class="card story-card">
+            <div class="inline-goal-bar">
+              <label class="inline-label" for="inp-intent">Focus for today</label>
+              <select id="inp-intent" class="compact-select">
+                <option value="general" selected>General life and clarity</option>
+                <option value="money">Money, pricing, and business</option>
+                <option value="publish">Sharing work, writing, and launching</option>
+                <option value="relationships">Family, partner, and key conversations</option>
+                <option value="travel">Travel and trips</option>
+                <option value="legal">Contracts, paperwork, and structure</option>
+                <option value="property">Home, moves, and spaces</option>
+                <option value="cleanup">Letting go and closing loops</option>
+                <option value="strategy">Deep focus and planning</option>
+              </select>
+              <span id="today-verdict-pill" class="pill pill-lean">--</span>
+            </div>
+
+            <h2 id="today-heading" class="story-title">Combined 4-engine read for today</h2>
+            <div id="today-combined" class="story-prose"></div>
+
+            <div class="two-notes">
+              <div class="note-box">
+                <div class="note-label">One practical step today</div>
+                <p id="today-do" class="note-copy"></p>
+              </div>
+              <div class="note-box">
+                <div class="note-label">What to watch out for</div>
+                <p id="today-watch" class="note-copy"></p>
+              </div>
+            </div>
+
+            <div class="divider-block">
+              <h3 class="block-heading">What each of the 4 engines sees today</h3>
+              <div id="today-engines-list" class="engine-stack"></div>
+            </div>
+          </article>
+        </div>
+
+        <div id="cyc-pane-month" class="cyc-pane" hidden>
+          <article class="card story-card">
+            <div class="inline-goal-bar">
+              <label class="inline-label" for="inp-month">Choose month</label>
+              <input id="inp-month" type="month" class="compact-input" />
+              <button type="button" id="btn-prev-month" class="btn btn-secondary btn-sm">Previous</button>
+              <button type="button" id="btn-next-month" class="btn btn-secondary btn-sm">Next month</button>
+            </div>
+            <div id="monthly-content"></div>
+          </article>
+        </div>
+
+        <div id="cyc-pane-chapter" class="cyc-pane" hidden>
+          <article class="card story-card">
+            <div id="chapter-picker" class="chapter-strip" aria-label="Choose a 52-day period"></div>
+            <div id="chapter-essay"></div>
+          </article>
+        </div>
+
+        <div id="cyc-pane-eras" class="cyc-pane" hidden>
+          <article class="card story-card">
+            <div class="inline-goal-bar">
+              <label class="inline-label" for="inp-era-age">Explore any age of life</label>
+              <input id="inp-era-age" type="number" min="0" max="89" value="35" class="age-input num" />
+              <button type="button" id="btn-load-era" class="btn btn-primary btn-sm">Read this age</button>
+              <div id="era-quick-chips" class="quick-chip-row"></div>
+            </div>
+            <div id="era-content"></div>
+          </article>
+        </div>
+
+        <div id="cyc-pane-dates" class="cyc-pane" hidden>
+          <article class="card story-card">
+            <div class="dates-filter-row">
+              <label class="field">
+                <span class="field-label">What are you planning?</span>
+                <select id="scan-intent">
+                  <option value="money" selected>Money, pricing, and business</option>
+                  <option value="publish">Sharing work, writing, and launching</option>
+                  <option value="relationships">Family, partner, and key conversations</option>
+                  <option value="travel">Travel and trips</option>
+                  <option value="legal">Contracts, paperwork, and structure</option>
+                  <option value="property">Home, moves, and spaces</option>
+                  <option value="cleanup">Letting go and closing loops</option>
+                  <option value="strategy">Deep focus and planning</option>
+                  <option value="general">General life and clarity</option>
+                </select>
+              </label>
+              <label class="field">
+                <span class="field-label">How far ahead?</span>
+                <select id="scan-days">
+                  <option value="30" selected>Next 30 days</option>
+                  <option value="60">Next 60 days</option>
+                  <option value="90">Next 90 days</option>
+                </select>
+              </label>
+              <div class="field field-end">
+                <button type="button" id="btn-run-scan" class="btn btn-primary">Find best days</button>
+              </div>
+            </div>
+            <div id="dates-content">
+              <div class="divider-block">
+                <h2 class="block-heading">Your 5 best upcoming days</h2>
+                <div id="best-days-list" class="calm-date-list"></div>
+              </div>
+              <div class="divider-block">
+                <h2 class="block-heading">Days better spent resting or reviewing details</h2>
+                <div id="drag-days-list" class="calm-date-list"></div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: MY FAMILY ==================== -->
+      <section id="view-family" class="view" aria-labelledby="fam-h1" hidden>
+        <div class="section-head">
+          <div>
+            <h1 id="fam-h1" class="page-title">My Family &amp; Circle</h1>
+            <p class="page-sub">Add your partner, child, or close family once to see whole-household dynamics, a dedicated child support playbook, shared timing days, and every pair.</p>
+          </div>
+        </div>
+
+        <form id="family-add-form" class="card drawer-form">
+          <div class="form-grid-4">
+            <label class="field">
+              <span class="field-label">Name</span>
+              <input id="pName" type="text" maxlength="40" placeholder="e.g. Husband or Leo" autocomplete="off" required />
+            </label>
+            <label class="field">
+              <span class="field-label">Birthday</span>
+              <input id="pDate" type="date" min="1900-01-01" required />
+            </label>
+            <label class="field">
+              <span class="field-label">Role</span>
+              <select id="pRole">
+                <option value="partner" selected>Partner / Spouse</option>
+                <option value="child">Child (Parenting Guide)</option>
+                <option value="family">Parent / Sibling</option>
+                <option value="work">Work / Co-Founder</option>
+              </select>
+            </label>
+            <div class="field field-end">
+              <button type="submit" id="pAddBtn" class="btn btn-primary">Add person</button>
+            </div>
+          </div>
+          <p id="pMsg" class="small-msg">Your family list is saved to your account and synced across devices.</p>
+        </form>
+
+        <div id="family-roster-strip" class="roster-strip"></div>
+
+        <div class="subtabs" role="tablist" aria-label="Family views">
+          <button type="button" class="subtab is-active" role="tab" data-fam-tab="household" aria-selected="true">Whole Family Together</button>
+          <button type="button" class="subtab" role="tab" data-fam-tab="children" aria-selected="false">Child Support Playbook</button>
+          <button type="button" class="subtab" role="tab" data-fam-tab="pairs" aria-selected="false">Pair Dynamics</button>
+        </div>
+
+        <article class="card story-card">
+          <div id="family-hub-content"></div>
+        </article>
+      </section>
+
+      <!-- ==================== TAB 4: HOW IT WORKS (7x7 SPREAD ATLAS) ==================== -->
+      <section id="view-guide" class="view" aria-labelledby="guide-h1" hidden>
+        <div class="section-head">
+          <div>
+            <h1 id="guide-h1" class="page-title">How the System Works</h1>
+            <p class="page-sub">Explore the real 52-card Grand Solar Spread with your own cards and family highlighted, plus suits, ranks, and planetary seats.</p>
+          </div>
+        </div>
+
+        <article class="card story-card">
+          <h2 class="story-title">1. The interactive 52-card spread (click any card)</h2>
+          <p id="guide-spread-intro" class="story-meta"></p>
+
+          <div class="spread-toolbar">
+            <div class="chapter-strip" style="margin-bottom:0">
+              <button type="button" class="chapter-pill is-active" data-spread-kind="life">Life Spread (Grand Solar)</button>
+              <button type="button" class="chapter-pill" data-spread-kind="spirit">Spirit Spread (Natural Order)</button>
+            </div>
+            <div class="spread-legend">
+              <span class="legend-tag"><span class="dot dot-owner"></span>You</span>
+              <span class="legend-tag"><span class="dot dot-karma"></span>Karma / Ruling</span>
+              <span class="legend-tag"><span class="dot dot-family"></span>Family</span>
+            </div>
+          </div>
+
+          <div id="spread-board" class="spread-board"></div>
+          <div id="spread-card-inspector" class="note-box" style="margin-top:16px"></div>
+
+          <div class="divider-block">
+            <h2 class="story-title">2. Why 52 cards work like a calendar</h2>
+            <p id="guide-clockwork" class="story-prose"></p>
+          </div>
+
+          <div class="divider-block">
+            <h2 class="story-title">3. The 4 suits and rank groups</h2>
+            <div id="guide-suit-tabs" class="suit-pills"></div>
+            <div id="guide-suit-detail" class="note-box"></div>
+            <div id="guide-rank-groups" class="engine-stack" style="margin-top:14px"></div>
+          </div>
+
+          <div class="divider-block">
+            <h2 class="story-title">4. Your personal 7-planet life map</h2>
+            <p class="story-meta">Click any planet to see what that seat governs and which card sits there in your blueprint.</p>
+            <div id="guide-planet-pills" class="chapter-strip"></div>
+            <div id="guide-planet-detail" class="note-box"></div>
+          </div>
+
+          <div class="divider-block">
+            <h2 class="story-title">5. How all 4 systems work together</h2>
+            <div id="guide-four-systems" class="engine-stack"></div>
+          </div>
+
+          <details class="quiet-tools">
+            <summary>Extra tool: Check a home or room address number</summary>
+            <div class="tools-inner">
+              <form id="address-form" class="address-form">
+                <label class="field">
+                  <span class="field-label">Check a street address or room number</span>
+                  <div class="joined-input">
+                    <input id="inp-address" type="text" placeholder="418 Main St" value="418 Main St" required />
+                    <button type="submit" class="btn btn-primary">Check</button>
+                  </div>
+                </label>
+              </form>
+              <div id="address-result" class="address-result"></div>
+            </div>
+          </details>
+        </article>
+      </section>
+
+      <!-- ==================== TAB 5: ASK COMPANION & DISCOVERY JOURNAL ==================== -->
+      <section id="view-ask" class="view" aria-labelledby="ask-h1" hidden>
+        <div class="section-head">
+          <div>
+            <h1 id="ask-h1" class="page-title">Ask &amp; Journal</h1>
+            <p class="page-sub">Ask your personal AI companion anything about your cards, cycles, or family, and save reflections along the way.</p>
+          </div>
+        </div>
+
+        <div class="subtabs" role="tablist" aria-label="Ask and journal views">
+          <button type="button" class="subtab is-active" role="tab" data-ask-tab="chat" aria-selected="true">Ask Companion</button>
+          <button type="button" class="subtab" role="tab" data-ask-tab="journal" aria-selected="false">Discovery Journal</button>
+        </div>
+
+        <!-- Sub-pane: AI Chat -->
+        <div id="ask-pane-chat" class="ask-pane">
+          <article class="card chat-card">
+            <div id="strip" class="chat-strip" aria-label="Your active cards"></div>
+            <div id="log" class="chat-log" aria-live="polite"></div>
+            <form id="form" class="chat-composer">
+              <textarea id="input" rows="1" maxlength="2000" placeholder="Ask anything about today..."></textarea>
+              <button id="send" type="submit" class="send-btn" aria-label="Send">Send</button>
+            </form>
+          </article>
+        </div>
+
+        <!-- Sub-pane: Discovery Journal -->
+        <div id="ask-pane-journal" class="ask-pane" hidden>
+          <article class="card story-card">
+            <div class="note-box" style="margin-bottom:18px">
+              <div class="note-label">Reflection prompt for your active chapter</div>
+              <p id="journal-prompt-text" class="note-copy">Loading prompt...</p>
+            </div>
+            <div id="journal-gate-slot"></div>
+            <form id="journal-form">
+              <label class="field">
+                <span class="field-label">Your note for today</span>
+                <textarea id="inp-journal-body" rows="4" maxlength="4000" placeholder="What are you noticing today, this month, or in your family?" required></textarea>
+              </label>
+              <div style="margin-top:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                <p id="journalMsg" class="small-msg" style="margin:0"></p>
+                <button type="submit" id="journalSaveBtn" class="btn btn-primary">Save to journal</button>
+              </div>
+            </form>
+
+            <div class="divider-block">
+              <h2 class="block-heading">Saved reflections</h2>
+              <div id="journal-entries-list" class="engine-stack"></div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Shared Modal Sheet (Card detail, Account, Paywall) -->
+  <div id="scrim" class="scrim" hidden>
+    <div id="sheet" class="sheet" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <script src="/engine.js"></script>
+  <script src="/app.js"></script>
 </body>
 </html>

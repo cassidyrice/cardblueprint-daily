@@ -1,3 +1,7 @@
 # Local development only. Production secrets go in with: npx wrangler secret put NAME
-ANTHROPIC_API_KEY=sk-ant-your-key-here
+OPENROUTER_API_KEY=sk-or-v1-your-key-here
+# Optional override for local E2E mock server:
+# OPENROUTER_BASE_URL=http://127.0.0.1:8788/api/v1
 STRIPE_WEBHOOK_SECRET=whsec_your-secret-here
+# Optional for in-app cancel fallback & subscription cancel on delete:
+# STRIPE_SECRET_KEY=sk_test_your-key-here

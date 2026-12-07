@@ -1,16 +1,22 @@
 // Card Blueprint Daily: API Worker.
-// Accounts (email + password), per-user storage in D1, and a chat endpoint that
-// builds each answer's context with the Card Blueprints engine and streams it
-// from Claude Haiku. Static files in /public are served by the assets binding.
+// Accounts (email + password), per-user storage in D1 (people, messages, journal),
+// lifetime & Stripe subscriptions, and a 4-system companion chat endpoint that
+// computes deterministic Card Blueprints + 4-system context on the server and streams
+// answers via OpenRouter (deepseek/deepseek-v4.1-flash-1017).
 
 import { CardBlueprints as CB } from "../vendor/engine.mjs";
 import { makeBrain } from "../shared/brain.mjs";
+import * as Quad from "../shared/quad/index.mjs";
 
 const SESSION_DAYS = 30;
 const COOKIE = "cb_session";
 const PBKDF2_ITERATIONS = 100000; // the Workers runtime maximum
 const MAX_PEOPLE = 24;
+const MAX_JOURNAL = 200;
 const MAX_TOOL_ROUNDS = 4;
+const DEFAULT_OPENROUTER_MODEL = "deepseek/deepseek-v4.1-flash-1017";
+const VALID_ROLES = new Set(["partner", "child", "family", "work"]);
+const VALID_VOICES = new Set(["grounded", "anxiety"]);
 
 // --- small helpers -------------------------------------------------------------
 
@@ -21,6 +27,7 @@ const randomHex = (n) => hex(crypto.getRandomValues(new Uint8Array(n)));
 const nowIso = () => new Date().toISOString();
 const nowSec = () => Math.floor(Date.now() / 1000);
 const isDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s + "T00:00:00Z")) && new Date(s + "T00:00:00Z").toISOString().slice(0, 10) === s;
+const isTime = (s) => typeof s === "string" && (s === "" || /^([01]\d|2[0-3]):[0-5]\d$/.test(s));
 
 class HttpError extends Error {
   constructor(status, message, code) { super(message); this.status = status; this.code = code; }
@@ -33,7 +40,7 @@ function json(body, status = 200, headers = {}) {
 async function readJson(request) {
   if (!(request.headers.get("content-type") || "").includes("application/json")) throw new HttpError(415, "Send JSON.");
   const text = await request.text();
-  if (text.length > 20000) throw new HttpError(413, "That request is too large.");
+  if (text.length > 24000) throw new HttpError(413, "That request is too large.");
   try { const v = JSON.parse(text); if (v && typeof v === "object") return v; } catch {}
   throw new HttpError(400, "That request wasn't valid JSON.");
 }
@@ -73,10 +80,20 @@ function checkBirthdate(birthdate, label) {
   try { CB.buildCardApp(birthdate, nowIso().slice(0, 10)); } catch (e) { throw new HttpError(400, `The engine couldn't read that birthday: ${e.message}`); }
 }
 
+function inferRole(roleInput, relation) {
+  const r = String(roleInput || "").trim().toLowerCase();
+  if (VALID_ROLES.has(r)) return r;
+  const rel = String(relation || "").toLowerCase();
+  if (/\b(son|daughter|child|kid|baby|toddler|teen|boy|girl)\b/.test(rel)) return "child";
+  if (/\b(work|business|co-?founder|boss|colleague|client|team|manager)\b/.test(rel)) return "work";
+  if (/\b(mom|dad|mother|father|parent|sister|brother|sibling|aunt|uncle|grand|family)\b/.test(rel)) return "family";
+  return "partner";
+}
+
 // --- throttling ----------------------------------------------------------------
 
 async function throttle(env, key, limit, windowSec) {
-  const window = Math.floor(nowSec() / windowSec) * windowSec; // window start, unix seconds
+  const window = Math.floor(nowSec() / windowSec) * windowSec;
   const row = await env.DB.prepare("INSERT INTO auth_attempts (key, window, count) VALUES (?, ?, 1) ON CONFLICT(key, window) DO UPDATE SET count = count + 1 RETURNING count").bind(key, window).first();
   if (row && row.count > limit) throw new HttpError(429, "Too many attempts. Wait a few minutes and try again.");
 }
@@ -102,7 +119,9 @@ function sessionToken(request) {
 async function currentUser(env, request) {
   const token = sessionToken(request);
   if (!token) return null;
-  return env.DB.prepare("SELECT u.id, u.email, u.name, u.birthdate, u.sub_status, u.sub_period_end, u.subscription_id, u.free_used FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?").bind(await sha256(token), nowSec()).first();
+  return env.DB.prepare(
+    "SELECT u.id, u.email, u.name, u.birthdate, u.birth_time, u.birth_city, u.voice_pref, u.sub_status, u.sub_period_end, u.subscription_id, u.free_used FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?"
+  ).bind(await sha256(token), nowSec()).first();
 }
 
 async function requireUser(env, request) {
@@ -114,7 +133,8 @@ async function requireUser(env, request) {
 // --- subscription ----------------------------------------------------------------
 
 const paywallOn = (env) => env.REQUIRE_SUBSCRIPTION !== "false";
-const isSubscribed = (env, u) => !paywallOn(env) || u.sub_status === "active" || u.sub_status === "trialing";
+const isLifetime = (u) => u && u.sub_status === "lifetime";
+const isSubscribed = (env, u) => !paywallOn(env) || u.sub_status === "active" || u.sub_status === "trialing" || isLifetime(u);
 const freeLimit = (env) => Math.max(0, Number(env.FREE_QUESTIONS ?? 2));
 const freeLeft = (env, u) => (isSubscribed(env, u) ? 0 : Math.max(0, freeLimit(env) - Number(u.free_used || 0)));
 
@@ -126,13 +146,28 @@ function billing(env, u) {
     dailyLimit: Number(env.DAILY_MESSAGE_LIMIT || 40),
     freeLimit: freeLimit(env),
     freeRemaining: freeLeft(env, u),
-    // client_reference_id ties the Stripe checkout back to this account in the webhook.
     payUrl: link ? `${link}${link.includes("?") ? "&" : "?"}client_reference_id=${u.id}&prefilled_email=${encodeURIComponent(u.email)}` : "",
     portalUrl: env.STRIPE_PORTAL_URL ? `${env.STRIPE_PORTAL_URL}${env.STRIPE_PORTAL_URL.includes("?") ? "&" : "?"}prefilled_email=${encodeURIComponent(u.email)}` : "",
   };
 }
 
-const publicUser = (env, u) => ({ name: u.name, email: u.email, birthdate: u.birthdate, subscribed: isSubscribed(env, u), status: u.sub_status || "none", renews: u.sub_period_end || null, billing: billing(env, u) });
+const publicUser = (env, u) => ({
+  name: u.name,
+  email: u.email,
+  birthdate: u.birthdate,
+  birthTime: u.birth_time || "",
+  birthCity: u.birth_city || "",
+  voice: u.voice_pref === "anxiety" ? "anxiety" : "grounded",
+  subscribed: isSubscribed(env, u),
+  lifetime: isLifetime(u),
+  status: u.sub_status || "none",
+  canCancelDirectly: Boolean(
+    u.subscription_id &&
+    (u.sub_status === "active" || u.sub_status === "trialing" || u.sub_status === "past_due")
+  ),
+  renews: u.sub_period_end || null,
+  billing: billing(env, u),
+});
 
 /** Verifies Stripe's signature: HMAC-SHA256 of "<timestamp>.<raw body>" with the endpoint secret. */
 async function verifyStripe(env, request, raw) {
@@ -156,18 +191,21 @@ async function stripeWebhook(env, request) {
     const paid = o.payment_status === "paid" || o.payment_status === "no_payment_required";
     const email = String((o.customer_details && o.customer_details.email) || o.customer_email || "").toLowerCase();
     const ref = /^[a-f0-9]{32}$/.test(String(o.client_reference_id || "")) ? o.client_reference_id : null;
-    const user = (ref && (await env.DB.prepare("SELECT id FROM users WHERE id = ?").bind(ref).first())) || (email && (await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first()));
+    const user = (ref && (await env.DB.prepare("SELECT id, sub_status FROM users WHERE id = ?").bind(ref).first())) || (email && (await env.DB.prepare("SELECT id, sub_status FROM users WHERE email = ?").bind(email).first()));
     if (!user) { console.error("stripe checkout with no matching account", o.id); return json({ received: true, matched: false }); }
-    await env.DB.prepare("UPDATE users SET stripe_customer_id = ?, subscription_id = ?, sub_status = CASE WHEN ? THEN 'active' ELSE sub_status END WHERE id = ?").bind(o.customer || null, o.subscription || null, paid ? 1 : 0, user.id).run();
+    // Never overwrite a granted lifetime pass with a webhook status.
+    if (user.sub_status !== "lifetime") {
+      await env.DB.prepare("UPDATE users SET stripe_customer_id = ?, subscription_id = ?, sub_status = CASE WHEN ? THEN 'active' ELSE sub_status END WHERE id = ?").bind(o.customer || null, o.subscription || null, paid ? 1 : 0, user.id).run();
+    }
   } else if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted" || event.type === "customer.subscription.created") {
     const status = event.type === "customer.subscription.deleted" ? "canceled" : String(o.status || "none");
     const end = o.current_period_end || (o.items && o.items.data && o.items.data[0] && o.items.data[0].current_period_end) || null;
-    await env.DB.prepare("UPDATE users SET sub_status = ?, sub_period_end = ?, subscription_id = ? WHERE stripe_customer_id = ? AND (subscription_id IS NULL OR subscription_id = ? OR ? IN ('active', 'trialing'))").bind(status, end, o.id, o.customer || "", o.id, status).run();
+    await env.DB.prepare("UPDATE users SET sub_status = ?, sub_period_end = ?, subscription_id = ? WHERE stripe_customer_id = ? AND sub_status != 'lifetime' AND (subscription_id IS NULL OR subscription_id = ? OR ? IN ('active', 'trialing'))").bind(status, end, o.id, o.customer || "", o.id, status).run();
   }
   return json({ received: true });
 }
 
-/** Stops billing before an account is deleted. Returns false when it could not be confirmed. */
+/** Stops billing before an account is deleted or when the user cancels in-app. Returns false when it could not be confirmed. */
 async function cancelSubscription(env, subscriptionId) {
   if (!env.STRIPE_SECRET_KEY) return false;
   const res = await fetch(`${env.STRIPE_API_BASE || "https://api.stripe.com"}/v1/subscriptions/${encodeURIComponent(subscriptionId)}`, { method: "DELETE", headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}` } });
@@ -175,7 +213,20 @@ async function cancelSubscription(env, subscriptionId) {
   return res.ok || res.status === 404;
 }
 
-// --- accounts ------------------------------------------------------------------
+async function cancelMySubscription(env, user) {
+  if (isLifetime(user)) throw new HttpError(400, "Lifetime memberships have no recurring billing to cancel.");
+  if (!user.subscription_id || !["active", "trialing", "past_due"].includes(user.sub_status)) {
+    throw new HttpError(400, "There is no active Stripe subscription to cancel on this account.");
+  }
+  const ok = await cancelSubscription(env, user.subscription_id);
+  if (!ok) {
+    throw new HttpError(409, "We couldn't reach Stripe directly right now. Use Manage subscription or reply to your Stripe receipt to cancel.");
+  }
+  await env.DB.prepare("UPDATE users SET sub_status = 'canceled' WHERE id = ?").bind(user.id).run();
+  return json({ ok: true, user: publicUser(env, { ...user, sub_status: "canceled" }) });
+}
+
+// --- accounts & profile --------------------------------------------------------
 
 async function signup(env, request) {
   const ip = request.headers.get("cf-connecting-ip") || "local";
@@ -185,21 +236,24 @@ async function signup(env, request) {
   const name = String(b.name || "").trim().slice(0, 40);
   const password = String(b.password || "");
   const birthdate = String(b.birthdate || "");
+  const birthTime = String(b.birthTime || "").trim();
+  const birthCity = String(b.birthCity || "").trim().slice(0, 80);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) throw new HttpError(400, "Enter a valid email address.");
   if (!name) throw new HttpError(400, "Enter your first name.");
   if (password.length < 10 || password.length > 200) throw new HttpError(400, "Use a password of at least 10 characters.");
+  if (!isTime(birthTime)) throw new HttpError(400, "Enter birth time as HH:MM (24-hour) or leave blank.");
   checkBirthdate(birthdate, "Your birthday");
   if (ageOn(birthdate, nowIso().slice(0, 10)) < 18) throw new HttpError(400, "You need to be 18 or older to use this app.");
 
   const salt = randomHex(16), id = randomHex(16);
   const hash = await hashPassword(password, salt);
   try {
-    await env.DB.prepare("INSERT INTO users (id, email, pass_hash, pass_salt, name, birthdate, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(id, email, hash, salt, name, birthdate, nowIso()).run();
+    await env.DB.prepare("INSERT INTO users (id, email, pass_hash, pass_salt, name, birthdate, birth_time, birth_city, voice_pref, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'grounded', ?)").bind(id, email, hash, salt, name, birthdate, birthTime, birthCity, nowIso()).run();
   } catch (e) {
     if (/UNIQUE/i.test(String(e && e.message))) throw new HttpError(409, "There's already an account with that email. Sign in instead.");
     throw e;
   }
-  return json({ user: publicUser(env, { id, name, email, birthdate, sub_status: "none", free_used: 0 }) }, 201, { "set-cookie": await startSession(env, id, request) });
+  return json({ user: publicUser(env, { id, name, email, birthdate, birth_time: birthTime, birth_city: birthCity, voice_pref: "grounded", sub_status: "none", subscription_id: null, free_used: 0 }) }, 201, { "set-cookie": await startSession(env, id, request) });
 }
 
 async function login(env, request) {
@@ -210,7 +264,6 @@ async function login(env, request) {
   await throttle(env, "login-ip:" + ip, 30, 900);
   await throttle(env, "login:" + email, 8, 900);
   const user = await env.DB.prepare("SELECT * FROM users WHERE email = ?").bind(email).first();
-  // Hash even when the account doesn't exist so the response time doesn't reveal it.
   const hash = await hashPassword(password, user ? user.pass_salt : "00000000000000000000000000000000");
   if (!user || !sameString(hash, user.pass_hash)) throw new HttpError(401, "That email and password don't match.");
   return json({ user: publicUser(env, user) }, 200, { "set-cookie": await startSession(env, user.id, request) });
@@ -222,6 +275,19 @@ async function logout(env, request) {
   return json({ ok: true }, 200, { "set-cookie": cookieHeader("", 0, request) });
 }
 
+async function updateProfile(env, request, user) {
+  const b = await readJson(request);
+  const name = b.name !== undefined ? String(b.name || "").trim().slice(0, 40) : user.name;
+  const birthTime = b.birthTime !== undefined ? String(b.birthTime || "").trim() : (user.birth_time || "");
+  const birthCity = b.birthCity !== undefined ? String(b.birthCity || "").trim().slice(0, 80) : (user.birth_city || "");
+  const voice = b.voice !== undefined ? String(b.voice || "").trim().toLowerCase() : (user.voice_pref || "grounded");
+  if (!name) throw new HttpError(400, "Enter your first name.");
+  if (!isTime(birthTime)) throw new HttpError(400, "Birth time must be HH:MM (24-hour) or empty.");
+  if (!VALID_VOICES.has(voice)) throw new HttpError(400, "Voice must be grounded or anxiety.");
+  await env.DB.prepare("UPDATE users SET name = ?, birth_time = ?, birth_city = ?, voice_pref = ? WHERE id = ?").bind(name, birthTime, birthCity, voice, user.id).run();
+  return json({ user: publicUser(env, { ...user, name, birth_time: birthTime, birth_city: birthCity, voice_pref: voice }) });
+}
+
 async function deleteAccount(env, request, user) {
   const b = await readJson(request);
   const row = await env.DB.prepare("SELECT pass_hash, pass_salt FROM users WHERE id = ?").bind(user.id).first();
@@ -229,89 +295,210 @@ async function deleteAccount(env, request, user) {
   if (user.subscription_id && (user.sub_status === "active" || user.sub_status === "trialing" || user.sub_status === "past_due")) {
     if (!(await cancelSubscription(env, user.subscription_id))) throw new HttpError(409, "You still have an active subscription. Cancel it first under Manage subscription, then delete your account.");
   }
-  await env.DB.batch(["messages", "people", "usage", "sessions"].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(user.id)).concat(env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id)));
+  await env.DB.batch(
+    ["messages", "people", "journal_entries", "usage", "sessions"]
+      .map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(user.id))
+      .concat(env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id))
+  );
   return json({ ok: true }, 200, { "set-cookie": cookieHeader("", 0, request) });
 }
 
-// --- people --------------------------------------------------------------------
+// --- people / family -----------------------------------------------------------
 
-const listPeople = async (env, userId) => (await env.DB.prepare("SELECT id, name, birthdate, relation FROM people WHERE user_id = ? ORDER BY created_at, id").bind(userId).all()).results;
+const listPeople = async (env, userId) => (await env.DB.prepare("SELECT id, name, birthdate, relation, role FROM people WHERE user_id = ? ORDER BY created_at, id").bind(userId).all()).results;
 
 async function addPerson(env, request, user) {
   const b = await readJson(request);
   const name = String(b.name || "").trim().slice(0, 40);
   const relation = String(b.relation || "").trim().slice(0, 40);
+  const role = inferRole(b.role, relation);
   const birthdate = String(b.birthdate || "");
   if (!name) throw new HttpError(400, "Enter a name.");
   checkBirthdate(birthdate, "Their birthday");
   const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM people WHERE user_id = ?").bind(user.id).first();
   if (count.n >= MAX_PEOPLE) throw new HttpError(400, `The list holds ${MAX_PEOPLE} people. Remove someone first.`);
-  await env.DB.prepare("INSERT INTO people (id, user_id, name, birthdate, relation, created_at) VALUES (?, ?, ?, ?, ?, ?)").bind(randomHex(8), user.id, name, birthdate, relation, nowIso()).run();
+  await env.DB.prepare("INSERT INTO people (id, user_id, name, birthdate, relation, role, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(randomHex(8), user.id, name, birthdate, relation, role, nowIso()).run();
   return json({ people: await listPeople(env, user.id) }, 201);
 }
 
-// --- chat ----------------------------------------------------------------------
+// --- discovery journal ---------------------------------------------------------
+
+const listJournal = async (env, userId) => (
+  await env.DB.prepare("SELECT id, entry_date, card_code, period_label, prompt, body, created_at FROM journal_entries WHERE user_id = ? ORDER BY entry_date DESC, created_at DESC LIMIT 80").bind(userId).all()
+).results;
+
+async function addJournalEntry(env, request, user) {
+  if (!isSubscribed(env, user)) throw new HttpError(402, "Saving journal notes is part of the full companion membership.", "subscribe");
+  const b = await readJson(request);
+  const body = String(b.body || "").trim();
+  if (!body) throw new HttpError(400, "Write a note first.");
+  if (body.length > 4000) throw new HttpError(400, "Keep each journal note under 4,000 characters.");
+  const entryDate = isDate(b.entryDate) ? b.entryDate : nowIso().slice(0, 10);
+  const cardCode = String(b.cardCode || "").trim().slice(0, 16);
+  const periodLabel = String(b.periodLabel || "").trim().slice(0, 60);
+  const prompt = String(b.prompt || "").trim().slice(0, 240);
+  const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM journal_entries WHERE user_id = ?").bind(user.id).first();
+  if (count && count.n >= MAX_JOURNAL) throw new HttpError(400, `Your journal holds ${MAX_JOURNAL} notes. Delete an older note first.`);
+  await env.DB.prepare(
+    "INSERT INTO journal_entries (id, user_id, entry_date, card_code, period_label, prompt, body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+  ).bind(randomHex(8), user.id, entryDate, cardCode, periodLabel, prompt, body, nowIso()).run();
+  return json({ entries: await listJournal(env, user.id) }, 201);
+}
+
+// --- calendar .ics export ------------------------------------------------------
+
+function escapeIcs(s) {
+  return String(s || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+}
+
+function buildIcs(user, dateIso, intent) {
+  const quad = Quad.computeQuadProfile({
+    birthdate: user.birthdate,
+    targetDate: dateIso,
+    fullName: user.name,
+    birthTime: user.birth_time || "",
+    city: user.birth_city || "",
+    intent: intent || "general",
+  });
+  const c = quad.layers.cardology;
+  const conf = quad.confluence;
+  const ymd = dateIso.replace(/-/g, "");
+  const nextDate = new Date(Date.parse(dateIso + "T00:00:00Z") + 86400000).toISOString().slice(0, 10).replace(/-/g, "");
+  const dtStamp = nowIso().replace(/[-:]/g, "").slice(0, 15) + "Z";
+  const summary = `Card Blueprint: ${c.today.birth.code} (${c.currentPeriod.planet} period) - ${conf.score}/100`;
+  const description = [
+    `Daily Card: ${c.today.birth.code} ${c.today.birth.name}`,
+    `52-Day Period: ${c.currentPeriod.planet} (${c.currentPeriod.birth.code} ${c.currentPeriod.birth.name})`,
+    `4-System Alignment: ${conf.score}/100 (${conf.verdict})`,
+    conf.grounded && conf.grounded.headline ? conf.grounded.headline : "",
+    conf.grounded && conf.grounded.body ? conf.grounded.body : "",
+  ].filter(Boolean).join("\n");
+
+  const ics = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Card Blueprints//Companion//EN",
+    "CALSCALE:GREGORIAN",
+    "BEGIN:VEVENT",
+    `UID:cb-${user.id}-${ymd}@app.cardblueprints.com`,
+    `DTSTAMP:${dtStamp}`,
+    `DTSTART;VALUE=DATE:${ymd}`,
+    `DTEND;VALUE=DATE:${nextDate}`,
+    `SUMMARY:${escapeIcs(summary)}`,
+    `DESCRIPTION:${escapeIcs(description)}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+    "",
+  ].join("\r\n");
+
+  return new Response(ics, {
+    headers: {
+      "content-type": "text/calendar; charset=utf-8",
+      "content-disposition": `attachment; filename="card-blueprint-${dateIso}.ics"`,
+      "cache-control": "no-store",
+    },
+  });
+}
+
+// --- chat (OpenRouter: deepseek/deepseek-v4.1-flash-1017) ----------------------
 
 const sse = (event, data) => enc.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 
-/** One streamed call to the Messages API. Forwards text as it arrives; resolves the full assistant turn. */
-async function callClaude(env, body, onText) {
-  const res = await fetch((env.ANTHROPIC_BASE_URL || "https://api.anthropic.com") + "/v1/messages", {
+/** One streamed call to OpenRouter Chat Completions API (OpenAI-compatible SSE + tool_calls). */
+async function callOpenRouter(env, body, onText) {
+  const baseUrl = (env.OPENROUTER_BASE_URL || "https://openrouter.ai/api/v1").replace(/\/+$/, "");
+  const res = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
-    headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": env.ANTHROPIC_VERSION || "2026-10-21" },
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${env.OPENROUTER_API_KEY}`,
+      "http-referer": "https://app.cardblueprints.com",
+      "x-title": "Card Blueprints",
+    },
     body: JSON.stringify({ ...body, stream: true }),
   });
   if (!res.ok || !res.body) {
     const detail = (await res.text().catch(() => "")).slice(0, 300);
-    console.error("anthropic error", res.status, detail);
-    throw new HttpError(res.status === 429 || res.status === 529 ? 503 : 502, res.status === 429 || res.status === 529 ? "Claude is busy right now. Try again in a minute." : "Claude couldn't answer just now. Try again.");
+    console.error("openrouter error", res.status, detail);
+    throw new HttpError(
+      res.status === 429 || res.status === 529 ? 503 : 502,
+      res.status === 429 || res.status === 529
+        ? "The companion is busy right now. Try again in a minute."
+        : "The companion couldn't answer just now. Try again."
+    );
   }
-  const blocks = [];
-  let stopReason = null, buffer = "";
+
+  let text = "";
+  let finishReason = null;
+  const toolCallsByIndex = [];
+  let buffer = "";
   const reader = res.body.getReader(), dec = new TextDecoder();
-  const handle = (ev) => {
-    if (ev.type === "content_block_start") {
-      const cb = ev.content_block;
-      blocks[ev.index] = cb.type === "tool_use" ? { type: "tool_use", id: cb.id, name: cb.name, json: "" } : cb.type === "text" ? { type: "text", text: cb.text || "" } : { type: cb.type, skip: true };
-    } else if (ev.type === "content_block_delta") {
-      const blk = blocks[ev.index];
-      if (!blk) return;
-      if (ev.delta.type === "text_delta") { blk.text += ev.delta.text; onText(ev.delta.text); }
-      else if (ev.delta.type === "input_json_delta") blk.json += ev.delta.partial_json;
-    } else if (ev.type === "message_delta") {
-      if (ev.delta && ev.delta.stop_reason) stopReason = ev.delta.stop_reason;
-    } else if (ev.type === "error") {
-      throw new HttpError(502, "Claude couldn't finish that answer. Try again.");
+
+  const handleLine = (rawLine) => {
+    const line = rawLine.trim();
+    if (!line || line.startsWith(":") || !line.startsWith("data:")) return;
+    const payload = line.slice(5).trim();
+    if (!payload || payload === "[DONE]") return;
+    let ev;
+    try { ev = JSON.parse(payload); } catch { return; }
+    if (ev.error) {
+      console.error("openrouter stream error", JSON.stringify(ev.error).slice(0, 300));
+      throw new HttpError(502, "The companion couldn't finish that answer. Try again.");
+    }
+    const choice = ev.choices && ev.choices[0];
+    if (!choice) return;
+    if (choice.finish_reason) finishReason = choice.finish_reason;
+    const delta = choice.delta || {};
+    if (typeof delta.content === "string" && delta.content) {
+      text += delta.content;
+      onText(delta.content);
+    }
+    if (Array.isArray(delta.tool_calls)) {
+      for (const tc of delta.tool_calls) {
+        const idx = typeof tc.index === "number" ? tc.index : 0;
+        if (!toolCallsByIndex[idx]) {
+          toolCallsByIndex[idx] = { id: "", type: "function", function: { name: "", arguments: "" } };
+        }
+        const slot = toolCallsByIndex[idx];
+        if (tc.id) slot.id = tc.id;
+        if (tc.function && tc.function.name) slot.function.name += tc.function.name;
+        if (tc.function && tc.function.arguments) slot.function.arguments += tc.function.arguments;
+      }
     }
   };
+
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
     buffer += dec.decode(value, { stream: true });
-    let cut;
-    while ((cut = buffer.indexOf("\n\n")) >= 0) {
-      const chunk = buffer.slice(0, cut); buffer = buffer.slice(cut + 2);
-      const data = chunk.split("\n").filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trim()).join("");
-      if (!data) continue;
-      let ev; try { ev = JSON.parse(data); } catch { continue; }
-      handle(ev);
+    let nl;
+    while ((nl = buffer.indexOf("\n")) >= 0) {
+      const line = buffer.slice(0, nl);
+      buffer = buffer.slice(nl + 1);
+      handleLine(line);
     }
   }
-  const content = blocks.filter((b) => b && !b.skip).map((b) => {
-    if (b.type !== "tool_use") return { type: "text", text: b.text };
-    let input = {}; try { input = b.json ? JSON.parse(b.json) : {}; } catch {}
-    return { type: "tool_use", id: b.id, name: b.name, input };
-  }).filter((b) => b.type !== "text" || b.text);
-  return { content, stopReason };
+  if (buffer.trim()) handleLine(buffer);
+
+  const toolCalls = toolCallsByIndex
+    .filter((tc) => tc && tc.function && tc.function.name)
+    .map((tc, i) => ({
+      id: tc.id || `call_${i}`,
+      type: "function",
+      function: { name: tc.function.name, arguments: tc.function.arguments || "{}" },
+    }));
+
+  return { text, toolCalls, finishReason };
 }
 
 async function chat(env, request, user, ctx) {
-  if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, "The Claude API key isn't set up on the server yet.");
+  if (!env.OPENROUTER_API_KEY) throw new HttpError(503, "The OpenRouter API key isn't set up on the server yet.");
   const b = await readJson(request);
   const message = String(b.message || "").trim();
   if (!message) throw new HttpError(400, "Type a question first.");
   if (message.length > 2000) throw new HttpError(400, "Keep questions under 2,000 characters.");
   const day = clientDay(b.today);
+  const voice = VALID_VOICES.has(b.voice) ? b.voice : (user.voice_pref === "anxiety" ? "anxiety" : "grounded");
 
   const subscribed = isSubscribed(env, user);
   const freeLim = freeLimit(env);
@@ -327,27 +514,32 @@ async function chat(env, request, user, ctx) {
   const used = await env.DB.prepare("INSERT INTO usage (user_id, day, count) VALUES (?, ?, 1) ON CONFLICT(user_id, day) DO UPDATE SET count = count + 1 RETURNING count").bind(user.id, day).first();
   if (used.count > limit) throw new HttpError(429, `You've asked ${limit} questions today, which is the daily limit. Your cards will be here tomorrow.`);
 
-  // Everything Claude knows is computed here, on the server, from the engine.
-  const brain = makeBrain(CB, user.birthdate, user.name);
+  // Everything the assistant knows is computed deterministically here on the server.
+  const brain = makeBrain(CB, user.birthdate, user.name, {
+    quad: Quad,
+    birthTime: user.birth_time || "",
+    birthCity: user.birth_city || "",
+    voice,
+  });
   const state = brain.build(day);
   const ppl = await brain.people(state.app, await listPeople(env, user.id), day);
   const tools = brain.tools(ppl);
 
   const prior = (await env.DB.prepare("SELECT role, content FROM (SELECT id, role, content FROM messages WHERE user_id = ? AND day = ? ORDER BY id DESC LIMIT 16) ORDER BY id").bind(user.id, day).all()).results;
-  const messages = [];
+  const historyMsgs = [];
   for (const m of [...prior, { role: "user", content: message }]) {
-    const last = messages[messages.length - 1];
-    if (last && last.role === m.role) last.content += "\n\n" + m.content; else messages.push({ role: m.role, content: m.content });
+    const last = historyMsgs[historyMsgs.length - 1];
+    if (last && last.role === m.role) last.content += "\n\n" + m.content; else historyMsgs.push({ role: m.role, content: m.content });
   }
-  while (messages.length && messages[0].role !== "user") messages.shift();
+  while (historyMsgs.length && historyMsgs[0].role !== "user") historyMsgs.shift();
   const userRow = await env.DB.prepare("INSERT INTO messages (user_id, day, role, content, created_at) VALUES (?, ?, 'user', ?, ?) RETURNING id").bind(user.id, day, message, nowIso()).first();
 
-  const base = {
-    model: env.CLAUDE_MODEL || "claude-haiku-5-5",
-    max_tokens: 1024,
-    system: [{ type: "text", text: brain.systemText(state, ppl), cache_control: { type: "ephemeral" } }],
-    tools: tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.inputSchema })),
-  };
+  const messages = [{ role: "system", content: brain.systemText(state, ppl) }, ...historyMsgs];
+  const openAiTools = tools.map((t) => ({
+    type: "function",
+    function: { name: t.name, description: t.description, parameters: t.inputSchema },
+  }));
+  const model = env.OPENROUTER_MODEL || DEFAULT_OPENROUTER_MODEL;
 
   const { readable, writable } = new TransformStream();
   const writer = writable.getWriter();
@@ -357,30 +549,34 @@ async function chat(env, request, user, ctx) {
     let full = "";
     try {
       for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
-        const turn = await callClaude(env, { ...base, messages }, (t) => { full += t; send("text", { delta: t }); });
-        const calls = turn.content.filter((c) => c.type === "tool_use");
-        if (turn.stopReason !== "tool_use" || !calls.length || round === MAX_TOOL_ROUNDS) break;
-        messages.push({ role: "assistant", content: turn.content });
-        messages.push({
-          role: "user",
-          content: calls.map((c) => {
-            const tool = tools.find((t) => t.name === c.name);
-            try {
-              if (!tool) throw new Error("unknown tool");
-              return { type: "tool_result", tool_use_id: c.id, content: JSON.stringify(tool.execute(c.input || {})).slice(0, 12000) };
-            } catch (e) {
-              return { type: "tool_result", tool_use_id: c.id, is_error: true, content: String((e && e.message) || e).slice(0, 500) };
-            }
-          }),
-        });
+        const turn = await callOpenRouter(
+          env,
+          { model, max_tokens: 1024, messages, tools: openAiTools },
+          (t) => { full += t; send("text", { delta: t }); }
+        );
+        const calls = turn.toolCalls || [];
+        if (!calls.length || round === MAX_TOOL_ROUNDS) break;
+        messages.push({ role: "assistant", content: turn.text || null, tool_calls: calls });
+        for (const c of calls) {
+          const tool = tools.find((t) => t.name === c.function.name);
+          let toolOut;
+          try {
+            if (!tool) throw new Error("unknown tool: " + c.function.name);
+            let parsedArgs = {};
+            try { parsedArgs = c.function.arguments ? JSON.parse(c.function.arguments) : {}; } catch {}
+            toolOut = JSON.stringify(tool.execute(parsedArgs)).slice(0, 12000);
+          } catch (e) {
+            toolOut = JSON.stringify({ error: String((e && e.message) || e).slice(0, 500) });
+          }
+          messages.push({ role: "tool", tool_call_id: c.id, content: toolOut });
+        }
         if (full && !/\s$/.test(full)) { full += "\n\n"; send("text", { delta: "\n\n" }); }
       }
-      if (!full.trim()) throw new HttpError(502, "Claude didn't return an answer. Try again.");
+      if (!full.trim()) throw new HttpError(502, "The companion didn't return an answer. Try again.");
       await env.DB.prepare("INSERT INTO messages (user_id, day, role, content, created_at) VALUES (?, ?, 'assistant', ?, ?)").bind(user.id, day, full.trim(), nowIso()).run();
       send("done", { remaining: subscribed ? Math.max(0, limit - used.count) : freeRemainingAfter, freeRemaining: subscribed ? 0 : freeRemainingAfter, subscribed });
     } catch (e) {
       if (!(e instanceof HttpError)) console.error("chat failed", e);
-      // Keep any partial answer so the next question still has it as context; if no text came back, roll back the unanswered turn and free/daily quota.
       if (full.trim()) {
         await env.DB.prepare("INSERT INTO messages (user_id, day, role, content, created_at) VALUES (?, ?, 'assistant', ?, ?)").bind(user.id, day, full.trim(), nowIso()).run().catch(() => {});
       } else {
@@ -401,10 +597,6 @@ async function chat(env, request, user, ctx) {
 }
 
 // --- handoff from cardblueprints.com --------------------------------------------
-// The marketing site posts the birthday (and an optional first question) here
-// when someone taps through to the app. They travel in the form body, never in
-// a URL, and land in a ten-minute cookie on this host only, which the sign-up
-// screen reads once and deletes. Nothing is written to the database.
 const START_COOKIE = "cb_start";
 const START_ORIGINS = new Set(["https://cardblueprints.com", "https://www.cardblueprints.com"]);
 
@@ -436,7 +628,6 @@ async function startHandoff(request, url) {
 async function api(request, env, ctx, url) {
   const path = url.pathname, method = request.method;
   if (path === "/api/stripe/webhook" && method === "POST") return stripeWebhook(env, request);
-  // Browsers send Origin on cross-site writes; refuse any that isn't this site.
   if (method !== "GET") {
     const origin = request.headers.get("origin");
     if (origin && origin !== url.origin) throw new HttpError(403, "Cross-site requests aren't allowed.");
@@ -451,7 +642,10 @@ async function api(request, env, ctx, url) {
   }
 
   const user = await requireUser(env, request);
+  if (path === "/api/profile" && method === "PATCH") return updateProfile(env, request, user);
   if (path === "/api/account" && method === "DELETE") return deleteAccount(env, request, user);
+  if (path === "/api/subscription/cancel" && method === "POST") return cancelMySubscription(env, user);
+
   if (path === "/api/people" && method === "GET") return json({ people: await listPeople(env, user.id) });
   if (path === "/api/people" && method === "POST") return addPerson(env, request, user);
   const pm = path.match(/^\/api\/people\/([a-f0-9]{16})$/);
@@ -459,6 +653,23 @@ async function api(request, env, ctx, url) {
     await env.DB.prepare("DELETE FROM people WHERE id = ? AND user_id = ?").bind(pm[1], user.id).run();
     return json({ people: await listPeople(env, user.id) });
   }
+
+  if (path === "/api/journal" && method === "GET") {
+    return json({ entries: isSubscribed(env, user) ? await listJournal(env, user.id) : [] });
+  }
+  if (path === "/api/journal" && method === "POST") return addJournalEntry(env, request, user);
+  const jm = path.match(/^\/api\/journal\/([a-f0-9]{16})$/);
+  if (jm && method === "DELETE") {
+    await env.DB.prepare("DELETE FROM journal_entries WHERE id = ? AND user_id = ?").bind(jm[1], user.id).run();
+    return json({ entries: await listJournal(env, user.id) });
+  }
+
+  if (path === "/api/ics" && method === "GET") {
+    const dateParam = url.searchParams.get("date") || nowIso().slice(0, 10);
+    if (!isDate(dateParam)) throw new HttpError(400, "Pass date=YYYY-MM-DD.");
+    return buildIcs(user, dateParam, url.searchParams.get("intent") || "general");
+  }
+
   if (path === "/api/messages" && method === "GET") {
     const rows = (await env.DB.prepare("SELECT role, content, day FROM (SELECT id, role, content, day FROM messages WHERE user_id = ? ORDER BY id DESC LIMIT 60) ORDER BY id").bind(user.id).all()).results;
     return json({ messages: rows });
