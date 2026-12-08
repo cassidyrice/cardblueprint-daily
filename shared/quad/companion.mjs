@@ -302,9 +302,28 @@ export function buildPersonalCompanion(quadProfile) {
       }))
     : [];
 
+  let rulingExplainer = "";
+  if (!c.isJoker) {
+    const prc = c.primaryRuling || c.birthCard;
+    if (prc.code === c.birthCard.code) {
+      rulingExplainer = ` Your birthday (${meta.birthdate}) maps directly to the ${c.birthCard.name} (${c.birthCard.code}). While every birthday year opens with your Mercury chapter, your Sun sign is ${sun.sign} (ruled by the Sun), so your Birth Card also serves as your Planetary Ruling Card.`;
+    } else if (Array.isArray(c.rulingCards) && c.rulingCards.length > 1) {
+      const r1 = c.rulingCards[0];
+      const r2 = c.rulingCards[1];
+      const p1 = (c.lifeSpread.periods || []).find((p) => p.card?.code === r1.code)?.planet || a.natal.sunRulers.traditional;
+      const p2 = c.lifeSpread.pluto?.code === r2.code ? "Pluto" : a.natal.sunRulers.modern;
+      rulingExplainer = ` Your birthday (${meta.birthdate}) maps directly to the ${c.birthCard.name} (${c.birthCard.code}). While every birthday year opens with your Mercury chapter, your Sun sign is ${sun.sign} (co-ruled by ${p1} and ${p2}), so your ${p1} seat pulls the ${r1.name} (${r1.code}) and your ${p2} seat pulls the ${r2.name} (${r2.code}) as your Planetary Ruling Cards.`;
+    } else {
+      const matchedSeat = (c.lifeSpread.periods || []).find((p) => p.card?.code === prc.code)?.planet;
+      const rulingPlanet = matchedSeat || (sun.sign === "Cancer" ? "Moon" : a.natal.sunRulers.modern);
+      const seatPhrase = rulingPlanet === "Moon" ? "your Moon position (just before your Birth Card in the Life Spread)" : `your ${rulingPlanet} seat in the Life Spread`;
+      rulingExplainer = ` Your birthday (${meta.birthdate}) maps directly to the ${c.birthCard.name} (${c.birthCard.code}). While every birthday year opens with your Mercury chapter, your Sun sign is ${sun.sign} (ruled by ${rulingPlanet}), so ${seatPhrase} pulls the ${prc.name} (${prc.code}) as your Planetary Ruling Card.`;
+    }
+  }
+
   const howItWorks = {
     clockworkIntro: cleanWarm(
-      `A standard deck of playing cards is not random. It is a solar calendar disguised as a game: 52 cards for the 52 weeks of the year, 4 suits for the 4 seasons and core arenas of life, 13 ranks (Ace through King) for the 13 lunar cycles, and 7 planetary periods of 52 days each (7 x 52 = 364 days, plus December 31 as the Joker).${!c.isJoker ? ` Your birthday (${meta.birthdate}) maps directly to the ${c.birthCard.name} (${c.birthCard.code}), and because your Sun was in ${sun.sign}, ${a.natal.sunRulers.modern} pulls the ${c.primaryRuling?.name || c.birthCard.name} (${c.primaryRuling?.code || c.birthCard.code}) as your Planetary Ruling Card.` : ""}`
+      `A standard deck of playing cards is not random. It is a solar calendar disguised as a game: 52 cards for the 52 weeks of the year, 4 suits for the 4 seasons and core arenas of life, 13 ranks (Ace through King) for the 13 lunar cycles, and 7 planetary periods of 52 days each (7 x 52 = 364 days, plus December 31 as the Joker).${rulingExplainer}`
     ),
     suits: suitsList,
     lifeSpreadMap,

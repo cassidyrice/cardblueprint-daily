@@ -32,28 +32,46 @@
         </svg>
         <span class="brand-name">Card Blueprints</span>
       </div>
-      <h1 id="authTitle" class="auth-title">Create your account</h1>
-      <p id="authSub" class="auth-sub">Your birthday sets your 4-system blueprint, monthly cycles, family guide, and daily AI companion.</p>
+      <h1 id="authTitle" class="auth-title">Enter your birthday</h1>
+      <p id="authSub" class="auth-sub">Get an instant free preview of your Birth Card, Life Path, Sun sign, Chinese Zodiac, and today's 4-system score.</p>
 
-      <form id="authForm" class="auth-form">
-        <label id="fName" class="field">
-          <span class="field-label">First name</span>
-          <input id="aName" type="text" maxlength="40" autocomplete="given-name" required />
-        </label>
-        <label class="field">
-          <span class="field-label">Email</span>
-          <input id="aEmail" type="email" maxlength="200" autocomplete="email" required />
-        </label>
-        <label class="field">
-          <span class="field-label">Password (at least 10 characters)</span>
-          <input id="aPass" type="password" minlength="10" maxlength="200" autocomplete="new-password" required />
-        </label>
-        <label id="fBirth" class="field">
-          <span class="field-label">Your birthday</span>
-          <input id="aBirth" type="date" min="1900-01-01" required />
-        </label>
-        <button id="authGo" type="submit" class="btn btn-accent">Create account</button>
-      </form>
+      <div id="teaserStep" class="teaser-step">
+        <form id="teaserForm" class="auth-form">
+          <label class="field">
+            <span class="field-label">Your birthday</span>
+            <input id="tBirth" type="date" min="1900-01-01" required />
+          </label>
+          <button id="teaserGo" type="submit" class="btn btn-accent">See my blueprint</button>
+        </form>
+      </div>
+
+      <div id="teaserResult" class="teaser-result" hidden></div>
+
+      <div id="authFormWrap" hidden>
+        <div id="saveBlueprintHead" class="save-bp-head" hidden>
+          <h2 class="save-bp-title">Save your blueprint</h2>
+          <p class="save-bp-sub">Create a free account to keep your full reading, today's forecast, and 2 free AI companion questions.</p>
+        </div>
+        <form id="authForm" class="auth-form">
+          <label id="fName" class="field">
+            <span class="field-label">First name</span>
+            <input id="aName" type="text" maxlength="40" autocomplete="given-name" required />
+          </label>
+          <label class="field">
+            <span class="field-label">Email</span>
+            <input id="aEmail" type="email" maxlength="200" autocomplete="email" required />
+          </label>
+          <label class="field">
+            <span class="field-label">Password (at least 10 characters)</span>
+            <input id="aPass" type="password" minlength="10" maxlength="200" autocomplete="new-password" required />
+          </label>
+          <label id="fBirth" class="field">
+            <span class="field-label">Your birthday</span>
+            <input id="aBirth" type="date" min="1900-01-01" required />
+          </label>
+          <button id="authGo" type="submit" class="btn btn-accent">Create account</button>
+        </form>
+      </div>
 
       <p id="authMsg" class="small-msg" role="alert"></p>
 
@@ -89,8 +107,8 @@
 
         <div class="topbar-right">
           <div class="segmented" role="group" aria-label="Reading style">
-            <button type="button" class="seg-btn is-active" data-voice="grounded" aria-pressed="true">Warm</button>
-            <button type="button" class="seg-btn" data-voice="anxiety" aria-pressed="false">Anxiety</button>
+            <button type="button" class="seg-btn is-active" data-voice="grounded" aria-pressed="true" title="Warm mode: calm, full-length readings in plain language">Warm</button>
+            <button type="button" class="seg-btn" data-voice="anxiety" aria-pressed="false" title="Anxiety mode: blunt, short, stripped-down takeaways focused on what's in front of you">Anxiety</button>
           </div>
           <button type="button" id="accountBtn" class="btn btn-secondary btn-sm">Account</button>
         </div>
@@ -98,6 +116,7 @@
     </header>
 
     <main class="shell reading-column" id="app-main">
+      <div id="voice-helper" class="voice-helper" aria-live="polite">Warm mode: calm, full-length readings in plain language.</div>
       <div id="notice" class="notice-bar" hidden role="status"></div>
       <button type="button" id="alertbar" class="alert-ribbon" hidden></button>
 
@@ -161,10 +180,10 @@
         </div>
 
         <div class="subtabs" role="tablist" aria-label="Blueprint chapters">
-          <button type="button" class="subtab is-active" role="tab" data-bp-tab="personality" aria-selected="true">Personality &amp; Gifts</button>
-          <button type="button" class="subtab" role="tab" data-bp-tab="money" aria-selected="false">Money &amp; Business</button>
-          <button type="button" class="subtab" role="tab" data-bp-tab="purpose" aria-selected="false">Purpose &amp; Karma</button>
-          <button type="button" class="subtab" role="tab" data-bp-tab="systems" aria-selected="false">All 4 Systems</button>
+          <button type="button" class="subtab is-active" role="tab" data-bp-tab="personality" data-label="Personality &amp; Gifts" aria-selected="true">Personality &amp; Gifts</button>
+          <button type="button" class="subtab" role="tab" data-bp-tab="money" data-label="Money &amp; Business" aria-selected="false">Money &amp; Business</button>
+          <button type="button" class="subtab" role="tab" data-bp-tab="purpose" data-label="Purpose &amp; Karma" aria-selected="false">Purpose &amp; Karma</button>
+          <button type="button" class="subtab" role="tab" data-bp-tab="systems" data-label="All 4 Systems" aria-selected="false">All 4 Systems</button>
         </div>
 
         <article class="card story-card">
@@ -183,11 +202,11 @@
         </div>
 
         <div class="subtabs" role="tablist" aria-label="Cycle views">
-          <button type="button" class="subtab is-active" role="tab" data-cyc-tab="today" aria-selected="true">Today</button>
-          <button type="button" class="subtab" role="tab" data-cyc-tab="month" aria-selected="false">Monthly Reading</button>
-          <button type="button" class="subtab" role="tab" data-cyc-tab="chapter" aria-selected="false">52-Day Chapters</button>
-          <button type="button" class="subtab" role="tab" data-cyc-tab="eras" aria-selected="false">Life Eras (Any Age)</button>
-          <button type="button" class="subtab" role="tab" data-cyc-tab="dates" aria-selected="false">Best Days</button>
+          <button type="button" class="subtab is-active" role="tab" data-cyc-tab="today" data-label="Today" aria-selected="true">Today</button>
+          <button type="button" class="subtab" role="tab" data-cyc-tab="month" data-label="Monthly Reading" aria-selected="false">Monthly Reading</button>
+          <button type="button" class="subtab" role="tab" data-cyc-tab="chapter" data-label="52-Day Chapters" aria-selected="false">52-Day Chapters</button>
+          <button type="button" class="subtab" role="tab" data-cyc-tab="eras" data-label="Life Eras (Any Age)" aria-selected="false">Life Eras (Any Age)</button>
+          <button type="button" class="subtab" role="tab" data-cyc-tab="dates" data-label="Best Days" aria-selected="false">Best Days</button>
         </div>
 
         <div id="cyc-pane-today" class="cyc-pane">
@@ -341,9 +360,9 @@
         <div id="family-roster-strip" class="roster-strip"></div>
 
         <div class="subtabs" role="tablist" aria-label="Family views">
-          <button type="button" class="subtab is-active" role="tab" data-fam-tab="household" aria-selected="true">Whole Family Together</button>
-          <button type="button" class="subtab" role="tab" data-fam-tab="children" aria-selected="false">Child Support Playbook</button>
-          <button type="button" class="subtab" role="tab" data-fam-tab="pairs" aria-selected="false">Pair Dynamics</button>
+          <button type="button" class="subtab is-active" role="tab" data-fam-tab="household" data-label="Whole Family Together" aria-selected="true">Whole Family Together</button>
+          <button type="button" class="subtab" role="tab" data-fam-tab="children" data-label="Child Support Playbook" aria-selected="false">Child Support Playbook</button>
+          <button type="button" class="subtab" role="tab" data-fam-tab="pairs" data-label="Pair Dynamics" aria-selected="false">Pair Dynamics</button>
         </div>
 
         <article class="card story-card">
@@ -431,8 +450,8 @@
         </div>
 
         <div class="subtabs" role="tablist" aria-label="Ask and journal views">
-          <button type="button" class="subtab is-active" role="tab" data-ask-tab="chat" aria-selected="true">Ask Companion</button>
-          <button type="button" class="subtab" role="tab" data-ask-tab="journal" aria-selected="false">Discovery Journal</button>
+          <button type="button" class="subtab is-active" role="tab" data-ask-tab="chat" data-label="Ask Companion" aria-selected="true">Ask Companion</button>
+          <button type="button" class="subtab" role="tab" data-ask-tab="journal" data-label="Discovery Journal" aria-selected="false">Discovery Journal</button>
         </div>
 
         <!-- Sub-pane: AI Chat -->
@@ -440,6 +459,13 @@
           <article class="card chat-card">
             <div id="strip" class="chat-strip" aria-label="Your active cards"></div>
             <div id="log" class="chat-log" aria-live="polite"></div>
+            <div id="chat-locked-bar" class="chat-locked-bar" hidden>
+              <div class="chat-locked-copy">
+                <strong id="chat-locked-title">You've used your 2 free questions</strong>
+                <span>Subscribe to keep asking your 4-system companion every day.</span>
+              </div>
+              <button type="button" id="chat-locked-cta" class="btn btn-accent btn-sm">View membership</button>
+            </div>
             <form id="form" class="chat-composer">
               <textarea id="input" rows="1" maxlength="2000" placeholder="Ask anything about today..."></textarea>
               <button id="send" type="submit" class="send-btn" aria-label="Send">Send</button>

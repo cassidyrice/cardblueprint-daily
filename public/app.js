@@ -162,13 +162,16 @@
 
   function renderGateCard(title, copy) {
     var price = me && me.billing ? me.billing.price : "$20 a month";
+    var tryFreeBtn = freeLeft() > 0
+      ? '<button type="button" class="btn btn-secondary js-go-ask">Try a free AI question</button>'
+      : "";
     return (
       '<div class="gate-box">' +
       '<h3 class="gate-title">' + esc(title) + "</h3>" +
       '<p class="gate-copy">' + esc(copy) + "</p>" +
       '<div class="gate-actions">' +
       '<button type="button" class="btn btn-accent js-open-paywall">View full membership (' + esc(price) + ")</button>" +
-      '<button type="button" class="btn btn-secondary js-go-ask">Try a free AI question</button>' +
+      tryFreeBtn +
       "</div></div>"
     );
   }
@@ -309,6 +312,21 @@
       b.classList.toggle("is-active", on);
       b.setAttribute("aria-pressed", String(on));
     });
+    var helper = $("voice-helper");
+    if (helper) {
+      helper.textContent = state.voice === "anxiety"
+        ? "Anxiety mode: blunt, short, stripped-down takeaways focused on what's in front of you."
+        : "Warm mode: calm, full-length readings in plain language.";
+    }
+  }
+
+  function collapseProfileDrawer() {
+    var drawer = $("profile-drawer");
+    var toggleBtn = $("btn-toggle-profile");
+    if (!drawer || !toggleBtn) return;
+    drawer.hidden = true;
+    toggleBtn.setAttribute("aria-expanded", "false");
+    toggleBtn.textContent = "Birth details";
   }
 
   function renderIdentityBar() {
@@ -415,11 +433,14 @@
       var combinedText = isAnx ? pl.combined.anxiety : pl.combined.grounded;
       plainCopy = [combinedText, ""].concat(pl.engines.map(function (e) { return e.name + " (" + e.signal + "): " + (isAnx ? e.anxiety : e.grounded); })).join("\n\n");
       if (!paid) {
+        var teaserParagraph = isAnx
+          ? combinedText
+          : combinedText.split("\n\n").filter(Boolean).join(" ");
         html =
           '<h2 class="story-title">Combined 4-system story</h2>' +
           '<p class="story-meta">Chapter 4 of 4 · How all four engines weave together in plain language</p>' +
-          '<div class="story-prose">' + renderParagraphs(combinedText.split("\n\n").slice(0, 1)) + "</div>" +
-          renderGateCard("Read the full 4-system synthesis", "See Cardology, Chinese Earth Branches, NASA Tropical Astrology, and Numerology woven together and broken down engine by engine.");
+          '<div class="story-prose' + (isAnx ? " is-anxiety" : "") + '">' + (isAnx ? renderSuits(teaserParagraph) : "<p>" + renderSuits(teaserParagraph) + "</p>") + "</div>" +
+          renderGateCard("Read the full 4-system synthesis", "See Cardology, Chinese Earth Branches, NASA Tropical Astrology, and Numerology broken down engine by engine with your exact scores and transits.");
       } else {
         var enginesHtml = pl.engines.map(function (eng) {
           return (
@@ -652,16 +673,8 @@
   function renderBestDates() {
     var s = state.scan;
     if (!s) return;
-    if (!hasFullAccess()) {
-      $("dates-content").innerHTML = renderGateCard(
-        "Find your strongest upcoming dates",
-        "Scan the next 30, 60, or 90 days across all four systems for launches, contracts, family talks, or travel, and export dates straight to your calendar."
-      );
-      wireGateButtons($("dates-content"));
-      return;
-    }
 
-    var renderRows = function (rows) {
+    var renderRows = function (rows, includeIcs) {
       return (rows || []).map(function (d) {
         var icsUrl = "/api/ics?date=" + encodeURIComponent(d.date) + "&intent=" + encodeURIComponent(s.intent);
         return (
@@ -669,14 +682,30 @@
           "<span>" + esc(shortDateLabel(d.date)) + " (" + d.date + ") · " + formatCardHtml(d.cardToday) + "</span>" +
           '<span class="' + verdictPillClass(d.verdictId) + '">' + esc(d.verdict) + " · " + d.score + "/100</span></div>" +
           '<p class="calm-date-note">' + renderSuits(state.voice === "anxiety" ? d.anxietyNote.replace(/\n\n/g, " ") : d.groundedNote) + "</p></div>" +
-          '<div class="calm-date-actions"><button type="button" class="btn btn-secondary btn-sm" data-open-day="' + d.date + '">Read day</button><a class="btn btn-secondary btn-sm" href="' + icsUrl + '" download>Calendar</a></div></div>'
+          '<div class="calm-date-actions"><button type="button" class="btn btn-secondary btn-sm" data-open-day="' + d.date + '">Read day</button>' +
+          (includeIcs ? '<a class="btn btn-secondary btn-sm" href="' + icsUrl + '" download>Calendar</a>' : "") +
+          "</div></div>"
         );
       }).join("");
     };
 
-    $("dates-content").innerHTML =
-      '<div class="divider-block"><h2 class="block-heading">Your 5 best upcoming days</h2><div class="calm-date-list">' + renderRows(s.bestWindows) + "</div></div>" +
-      '<div class="divider-block"><h2 class="block-heading">Days better spent resting or reviewing details</h2><div class="calm-date-list">' + renderRows(s.dragWindows) + "</div></div>";
+    if (!hasFullAccess()) {
+      var topBest = (s.bestWindows || []).slice(0, 1);
+      var topDrag = (s.dragWindows || []).slice(0, 1);
+      var moreStrong = Math.max(1, (s.bestWindows || []).length - 1);
+      $("dates-content").innerHTML =
+        '<div class="divider-block"><h2 class="block-heading">Top upcoming strong day (free preview)</h2><div class="calm-date-list">' + renderRows(topBest, false) + "</div></div>" +
+        '<div class="divider-block"><h2 class="block-heading">Upcoming rest &amp; review day (free preview)</h2><div class="calm-date-list">' + renderRows(topDrag, false) + "</div></div>" +
+        renderGateCard(
+          "+" + moreStrong + " more strong days unlocked with membership",
+          "Unlock all 5 strongest dates, every rest day, 60- and 90-day scans across all four systems, and one-click calendar export."
+        );
+      wireGateButtons($("dates-content"));
+    } else {
+      $("dates-content").innerHTML =
+        '<div class="divider-block"><h2 class="block-heading">Your 5 best upcoming days</h2><div class="calm-date-list">' + renderRows(s.bestWindows, true) + "</div></div>" +
+        '<div class="divider-block"><h2 class="block-heading">Days better spent resting or reviewing details</h2><div class="calm-date-list">' + renderRows(s.dragWindows, true) + "</div></div>";
+    }
 
     $("dates-content").querySelectorAll("[data-open-day]").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -904,7 +933,43 @@
 
   // --- render: TAB 4 HOW IT WORKS + 7x7 SPREAD ATLAS -------------------------
 
-  function renderGuideTab() {
+  function openSpreadCardSheet(info, hitCell) {
+    if (!info || !hitCell) return;
+    var tagsLine = hitCell.tags.length ? " · " + hitCell.tags.map(function (t) { return t.label; }).join(" | ") : "";
+    var h = [];
+    h.push('<div class="sheet-meta">' + esc(hitCell.positionLabel + tagsLine) + "</div>");
+    h.push("<h2>" + formatCardHtml(info.code) + " " + esc(info.name) + "</h2>");
+    h.push('<p class="sub">' + renderSuits(info.coreIdentity) + "</p><dl>");
+    if (info.sweetSpot) h.push("<dt>Sweet spot</dt><dd>" + renderSuits(info.sweetSpot) + "</dd>");
+    if (info.shadow) h.push("<dt>Watch out for</dt><dd>" + renderSuits(info.shadow) + "</dd>");
+    if (info.love) h.push("<dt>In relationships</dt><dd>" + renderSuits(info.love) + "</dd>");
+    if (info.work) h.push("<dt>In work and money</dt><dd>" + renderSuits(info.work) + "</dd>");
+    h.push("</dl>");
+    h.push('<div class="sheet-row"><button type="button" class="btn btn-secondary" id="spreadSheetClose">Close</button><button type="button" class="btn btn-accent" id="spreadSheetAsk">Ask about ' + esc(info.name) + "</button></div>");
+    $("sheet").dataset.kind = "spread-card";
+    $("sheet").innerHTML = h.join("");
+    $("scrim").hidden = false;
+    $("spreadSheetClose").onclick = closeSheet;
+    $("spreadSheetAsk").onclick = function () {
+      closeSheet();
+      askFromAnywhere("Explain the " + info.name + " (" + hitCell.positionLabel + ") and how it relates to my personal blueprint.");
+    };
+    $("sheet").scrollTop = 0;
+  }
+
+  function highlightSpreadInspector() {
+    var el = $("spread-card-inspector");
+    if (!el) return;
+    el.classList.remove("is-highlighted");
+    void el.offsetWidth;
+    el.classList.add("is-highlighted");
+    if (window.innerWidth > 740) {
+      el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    setTimeout(function () { el.classList.remove("is-highlighted"); }, 1400);
+  }
+
+  function renderGuideTab(fromSpreadClick) {
     var p = state.profile;
     if (!p || !p.companion || !p.companion.howItWorks) return;
     if (!state.spreadAtlas) computeSpreadAtlasLocal();
@@ -946,7 +1011,7 @@
       boardEl.querySelectorAll("[data-spread-card]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           state.selectedSpreadCard = btn.getAttribute("data-spread-card");
-          renderGuideTab();
+          renderGuideTab(true);
         });
       });
 
@@ -969,6 +1034,13 @@
         $("btn-ask-spread-card").addEventListener("click", function () {
           askFromAnywhere("Explain the " + info.name + " (" + hitCell.positionLabel + ") and how it relates to my personal blueprint.");
         });
+      }
+
+      if (fromSpreadClick && info) {
+        if (window.innerWidth <= 740) {
+          openSpreadCardSheet(info, hitCell);
+        }
+        highlightSpreadInspector();
       }
 
       $("guide-rank-groups").innerHTML = atlas.rankGroups.map(function (rg) {
@@ -1077,11 +1149,27 @@
 
   function syncComposer() {
     var inp = $("input");
+    var send = $("send");
+    var form = $("form");
+    var lockedBar = $("chat-locked-bar");
     if (!inp || !me) return;
+    var locked = !me.subscribed && freeLeft() === 0;
+    inp.disabled = locked;
+    if (form) form.classList.toggle("is-locked", locked);
+    if (send && !busy) send.disabled = locked;
+    if (lockedBar) {
+      lockedBar.hidden = !locked;
+      if (locked) {
+        var total = freeTotal() || 2;
+        var price = me.billing ? me.billing.price : "$20 a month";
+        $("chat-locked-title").textContent = "You've used your " + (total === 1 ? "free question" : total + " free questions");
+        $("chat-locked-cta").textContent = "View membership (" + price + ")";
+      }
+    }
     if (me.subscribed) inp.placeholder = "Ask anything about your cards, cycles, or family...";
     else if (freeLeft() === 1) inp.placeholder = "Ask anything... (1 free left)";
     else if (freeLeft() > 1) inp.placeholder = "Ask anything... (" + freeLeft() + " free)";
-    else inp.placeholder = "Subscribe to keep asking...";
+    else inp.placeholder = "You've used your " + (freeTotal() || 2) + " free questions";
   }
 
   function makeTrialBanner() {
@@ -1119,24 +1207,26 @@
       var hello = document.createElement("div");
       hello.className = "hello";
       hello.innerHTML = "<h2>Today is a " + formatCardHtml(t.code) + " " + esc(t.name) + " day.</h2><p>You're in your " + esc(p.planet) + " period (" + formatCardHtml(p.birth.card.code) + ") until " + esc(p.endLabel) + ". Ask me anything about your blueprint, timing, money, or family.</p>";
-      if (!me.subscribed) hello.appendChild(makeTrialBanner());
-      var ideas = document.createElement("div");
-      ideas.className = "ideas";
-      [
-        "What should I focus on today across all four systems?",
-        "What should I watch out for this week?",
-        "Is this a good season to push on money and business?",
-        "How should I handle a key family conversation today?",
-        "What are my strongest open days coming up this month?",
-      ].forEach(function (q) {
-        var b = document.createElement("button");
-        b.type = "button";
-        b.className = "idea";
-        b.textContent = q;
-        b.addEventListener("click", function () { ask(q); });
-        ideas.appendChild(b);
-      });
-      hello.appendChild(ideas);
+      if (!me.subscribed && freeLeft() > 0) hello.appendChild(makeTrialBanner());
+      if (canAsk()) {
+        var ideas = document.createElement("div");
+        ideas.className = "ideas";
+        [
+          "What should I focus on today across all four systems?",
+          "What should I watch out for this week?",
+          "Is this a good season to push on money and business?",
+          "How should I handle a key family conversation today?",
+          "What are my strongest open days coming up this month?",
+        ].forEach(function (q) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "idea";
+          b.textContent = q;
+          b.addEventListener("click", function () { ask(q); });
+          ideas.appendChild(b);
+        });
+        hello.appendChild(ideas);
+      }
       log.appendChild(hello);
     }
     var last = null;
@@ -1170,7 +1260,11 @@
     var s = $("send");
     s.textContent = v ? "Stop" : "Send";
     s.setAttribute("aria-label", v ? "Stop" : "Send");
-    s.disabled = false;
+    if (v) {
+      s.disabled = false;
+    } else {
+      syncComposer();
+    }
   }
 
   function askFromAnywhere(question) {
@@ -1203,7 +1297,14 @@
 
   function runChat(text) {
     var bubble = addBubble("assistant", "");
-    bubble.innerHTML = '<span class="thinking">Reading your 4-system blueprint...</span>';
+    bubble.innerHTML =
+      '<div class="ai-loading" role="status" aria-live="polite">' +
+      '<div class="ai-loading-card" aria-hidden="true"><span class="ai-card-diamond">&#9670;</span></div>' +
+      '<div class="ai-loading-body">' +
+      '<div class="ai-loading-title">Reading your 4-system blueprint\u2026</div>' +
+      '<div class="ai-shimmer-track" aria-hidden="true"><div class="ai-shimmer-bar"></div></div>' +
+      '<div class="ai-loading-sub">Checking Cardology, Earth Branches, Astrology &amp; Numerology</div>' +
+      "</div></div>";
     var log = $("log");
     log.scrollTop = log.scrollHeight;
     setBusy(true);
@@ -1237,7 +1338,16 @@
         if (!res.ok || !res.body) {
           return res.json().catch(function () { return {}; }).then(function (d) {
             if (res.status === 401) { me = null; showAuth("login", "Your session ended. Sign in again."); }
-            if (res.status === 402) { me.subscribed = false; if (me.billing) me.billing.freeRemaining = 0; syncComposer(); openPaywall(); }
+            if (res.status === 402) {
+              me.subscribed = false;
+              if (me.billing) me.billing.freeRemaining = 0;
+              syncComposer();
+              renderBlueprintTab();
+              renderCyclesTab();
+              renderJournalPane();
+              if (state.familyHub) renderFamilyTab();
+              openPaywall();
+            }
             throw new Error(d.error || "That didn't go through.");
           });
         }
@@ -1266,7 +1376,13 @@
         bubble.innerHTML = md(got);
         history.push({ role: "assistant", content: got.trim(), day: today });
         syncComposer();
-        if (!me.subscribed && freeLeft() === 0) appendUpgradeBanner();
+        if (!me.subscribed && freeLeft() === 0) {
+          appendUpgradeBanner();
+          renderBlueprintTab();
+          renderCyclesTab();
+          renderJournalPane();
+          if (state.familyHub) renderFamilyTab();
+        }
       })
       .catch(function (e) {
         if (ctrl.signal.aborted) {
@@ -1501,6 +1617,7 @@
   // --- Navigation & View Switching -------------------------------------------
 
   function switchView(viewName) {
+    collapseProfileDrawer();
     state.view = viewName;
     document.querySelectorAll(".view").forEach(function (sec) {
       var active = sec.id === "view-" + viewName;
@@ -1533,6 +1650,7 @@
   }
 
   function switchBlueprintTab(tab) {
+    collapseProfileDrawer();
     state.bpTab = tab;
     document.querySelectorAll("[data-bp-tab]").forEach(function (btn) {
       var on = btn.getAttribute("data-bp-tab") === tab;
@@ -1543,6 +1661,7 @@
   }
 
   function switchCyclesTab(tab) {
+    collapseProfileDrawer();
     state.cycTab = tab;
     document.querySelectorAll("[data-cyc-tab]").forEach(function (btn) {
       var on = btn.getAttribute("data-cyc-tab") === tab;
@@ -1558,6 +1677,7 @@
   }
 
   function switchFamilyTab(tab) {
+    collapseProfileDrawer();
     state.famTab = tab;
     document.querySelectorAll("[data-fam-tab]").forEach(function (btn) {
       var on = btn.getAttribute("data-fam-tab") === tab;
@@ -1568,6 +1688,7 @@
   }
 
   function switchAskTab(tab) {
+    collapseProfileDrawer();
     state.askTab = tab;
     document.querySelectorAll("[data-ask-tab]").forEach(function (btn) {
       var on = btn.getAttribute("data-ask-tab") === tab;
@@ -1628,19 +1749,95 @@
     try { t.focus(); } catch (_e) {}
   }
 
-  // --- Auth ------------------------------------------------------------------
+  // --- Auth & Birthday-First Onboarding --------------------------------------
 
   var authMode = "signup";
+  var authSubmitting = false;
+  var teaserBirthdate = "";
+
+  function setAuthLoading(isLoading) {
+    var btn = $("authGo");
+    var up = authMode === "signup";
+    authSubmitting = isLoading;
+    btn.disabled = isLoading;
+    btn.classList.toggle("is-loading", isLoading);
+    if (isLoading) {
+      btn.setAttribute("aria-busy", "true");
+      btn.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span><span>' + (up ? "Creating your blueprint\u2026" : "Signing in\u2026") + "</span>";
+    } else {
+      btn.removeAttribute("aria-busy");
+      btn.textContent = up ? "Create account" : "Sign in";
+    }
+  }
+
+  function renderBirthdayTeaser(birthdateIso) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(birthdateIso || "")) return;
+    teaserBirthdate = birthdateIso;
+    var p = Q.computeQuadProfile({
+      birthdate: birthdateIso,
+      targetDate: localTodayIso(),
+      fullName: "You",
+      intent: "general",
+    });
+    var c = p.layers.cardology;
+    var b = p.layers.earthBranches;
+    var a = p.layers.astrology.natal;
+    var n = p.layers.numerology;
+    var cf = p.confluence;
+
+    var badgeHtml = c.isJoker ? "Joker" : formatCardHtml(c.birthCard.code);
+    var cardLabel = c.isJoker ? "December 31 Joker" : c.birthCard.name + " (" + c.birthCard.code + ")";
+    var cardTitle = c.isJoker ? "Outside the 52-card solar grid" : (c.birthCard.title || "Your Birth Card");
+    var hookCopy = c.isJoker
+      ? (cf.grounded && cf.grounded.doToday ? cf.grounded.doToday : "Your daily 4-system score is ready.")
+      : (c.birthCard.sweetSpot || (cf.grounded && cf.grounded.doToday) || "");
+
+    var resEl = $("teaserResult");
+    resEl.innerHTML =
+      '<div class="teaser-head">' +
+      '<div class="teaser-card-id">' +
+      '<span class="teaser-badge">' + badgeHtml + "</span>" +
+      '<div><div class="teaser-card-name">' + renderSuits(cardLabel) + '</div><div class="teaser-card-title">' + esc(cardTitle) + "</div></div>" +
+      "</div>" +
+      '<span class="' + verdictPillClass(cf.verdict.id) + '">' + esc(cf.verdict.label) + " " + cf.score + "/100</span>" +
+      "</div>" +
+      '<div class="teaser-grid">' +
+      '<div class="teaser-cell"><div class="teaser-cell-label">Birth Card</div><div class="teaser-cell-val">' + renderSuits(cardLabel) + "</div></div>" +
+      '<div class="teaser-cell"><div class="teaser-cell-label">Life Path</div><div class="teaser-cell-val">Life Path ' + esc(n.lifePath.label) + "</div></div>" +
+      '<div class="teaser-cell"><div class="teaser-cell-label">Sun Sign</div><div class="teaser-cell-val">' + esc(a.byKey.Sun.sign) + "</div></div>" +
+      '<div class="teaser-cell"><div class="teaser-cell-label">Chinese Zodiac</div><div class="teaser-cell-val">' + esc(b.natal.fullSign) + "</div></div>" +
+      "</div>" +
+      (hookCopy ? '<p class="teaser-hook">' + renderSuits(hookCopy) + "</p>" : "") +
+      '<div class="teaser-foot">' +
+      '<span class="small-msg" style="margin:0">Today\'s combined score: <strong>' + esc(cf.verdict.label) + " " + cf.score + "/100</strong></span>" +
+      '<button type="button" id="teaserChangeBtn" class="teaser-change-btn">Change birthday</button>' +
+      "</div>";
+
+    $("teaserChangeBtn").addEventListener("click", function () {
+      teaserBirthdate = "";
+      showAuth("signup");
+      try { $("tBirth").focus(); } catch (_e) {}
+    });
+
+    $("aBirth").value = birthdateIso;
+    $("tBirth").value = birthdateIso;
+    $("teaserStep").hidden = true;
+    resEl.hidden = false;
+    $("authFormWrap").hidden = false;
+    $("saveBlueprintHead").hidden = false;
+    $("authTitle").textContent = "Your 4-system preview";
+    $("authSub").hidden = true;
+    var cardEl = document.querySelector(".auth-card");
+    if (cardEl) cardEl.classList.add("has-teaser");
+  }
+
   function showAuth(mode, note) {
     authMode = mode || authMode;
     var up = authMode === "signup";
+    setAuthLoading(false);
     $("boot").hidden = true;
     $("app").hidden = true;
     $("auth").hidden = false;
-    $("authTitle").textContent = up ? "Create your account" : "Welcome back";
-    $("authSub").textContent = up
-      ? "Your birthday sets your 4-system blueprint, monthly cycles, family guide, and daily AI companion."
-      : "Sign in to open your blueprint and companion.";
     $("fName").hidden = $("fBirth").hidden = !up;
     $("aName").required = $("aBirth").required = up;
     $("aPass").autocomplete = up ? "new-password" : "current-password";
@@ -1648,9 +1845,36 @@
     $("authSwap").textContent = up ? "I already have an account" : "Create a new account";
     $("authMsg").textContent = note || "";
     $("authMsg").className = "small-msg" + (note && /ended|match|already|needs|18|Joker|characters/.test(note) ? " err" : "");
-    $("aBirth").max = localTodayIso();
+    var maxDate = localTodayIso();
+    $("aBirth").max = maxDate;
+    $("tBirth").max = maxDate;
     $("authPrice").hidden = !up;
-    if (up && handoff && !$("aBirth").value) $("aBirth").value = handoff.bd;
+
+    var cardEl = document.querySelector(".auth-card");
+    if (up) {
+      var prefill = teaserBirthdate || (handoff && handoff.bd) || "";
+      if (prefill) {
+        renderBirthdayTeaser(prefill);
+      } else {
+        $("authTitle").textContent = "Enter your birthday";
+        $("authSub").hidden = false;
+        $("authSub").textContent = "Get an instant free preview of your Birth Card, Life Path, Sun sign, Chinese Zodiac, and today's 4-system score.";
+        $("teaserStep").hidden = false;
+        $("teaserResult").hidden = true;
+        $("authFormWrap").hidden = true;
+        $("saveBlueprintHead").hidden = true;
+        if (cardEl) cardEl.classList.remove("has-teaser");
+      }
+    } else {
+      $("authTitle").textContent = "Welcome back";
+      $("authSub").hidden = false;
+      $("authSub").textContent = "Sign in to open your blueprint and companion.";
+      $("teaserStep").hidden = true;
+      $("teaserResult").hidden = true;
+      $("authFormWrap").hidden = false;
+      $("saveBlueprintHead").hidden = true;
+      if (cardEl) cardEl.classList.remove("has-teaser");
+    }
   }
 
   function start(user) {
@@ -1685,11 +1909,13 @@
     $("inp-city").value = me.birthCity || "";
     $("inp-month").value = state.yearMonth;
     $("pDate").max = state.date;
+    collapseProfileDrawer();
     syncVoiceButtons();
 
     $("boot").hidden = true;
     $("auth").hidden = true;
     $("app").hidden = false;
+    switchView("blueprint");
 
     try {
       refreshDay();
@@ -1721,18 +1947,35 @@
 
   function initEvents() {
     $("authSwap").addEventListener("click", function () { showAuth(authMode === "signup" ? "login" : "signup"); });
+    $("teaserForm").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var bd = $("tBirth").value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(bd)) return;
+      $("authMsg").textContent = "";
+      renderBirthdayTeaser(bd);
+    });
     $("authForm").addEventListener("submit", function (ev) {
       ev.preventDefault();
-      var up = authMode === "signup", btn = $("authGo");
+      if (authSubmitting) return;
+      var up = authMode === "signup";
       var body = { email: $("aEmail").value.trim(), password: $("aPass").value };
       if (up) { body.name = $("aName").value.trim(); body.birthdate = $("aBirth").value; }
-      btn.disabled = true;
+      setAuthLoading(true);
       $("authMsg").textContent = "";
       api(up ? "/api/signup" : "/api/login", "POST", body)
-        .then(function (d) { $("aPass").value = ""; start(d.user); })
-        .catch(function (e) { $("authMsg").textContent = e.message; $("authMsg").className = "small-msg err"; })
-        .then(function () { btn.disabled = false; });
+        .then(function (d) {
+          $("aPass").value = "";
+          teaserBirthdate = "";
+          setAuthLoading(false);
+          start(d.user);
+        })
+        .catch(function (e) {
+          setAuthLoading(false);
+          $("authMsg").textContent = e.message;
+          $("authMsg").className = "small-msg err";
+        });
     });
+    $("chat-locked-cta").addEventListener("click", openPaywall);
 
     document.querySelectorAll("[data-view]").forEach(function (btn) {
       btn.addEventListener("click", function () { switchView(btn.getAttribute("data-view")); });
@@ -1795,11 +2038,9 @@
           computeFamilyHubLocal();
           $("profileMsg").textContent = "Saved.";
           setTimeout(function () {
-            drawer.hidden = true;
-            toggleBtn.setAttribute("aria-expanded", "false");
-            toggleBtn.textContent = "Birth details";
+            collapseProfileDrawer();
             $("profileMsg").textContent = "";
-          }, 500);
+          }, 300);
         })
         .catch(function (err) {
           $("profileMsg").textContent = err.message;
