@@ -106,9 +106,9 @@
         </nav>
 
         <div class="topbar-right">
-          <div class="segmented" role="group" aria-label="Reading style">
-            <button type="button" class="seg-btn is-active" data-voice="grounded" aria-pressed="true" title="Warm mode: calm, full-length readings in plain language">Warm</button>
-            <button type="button" class="seg-btn" data-voice="anxiety" aria-pressed="false" title="Anxiety mode: blunt, short, stripped-down takeaways focused on what's in front of you">Anxiety</button>
+          <div class="segmented" role="group" aria-label="Reading length">
+            <button type="button" class="seg-btn" data-voice="anxiety" aria-pressed="false" title="Short mode: brief, direct takeaways focused on what is in front of you">Short</button>
+            <button type="button" class="seg-btn is-active" data-voice="grounded" aria-pressed="true" title="Long mode: calm, full-length readings in plain language">Long</button>
           </div>
           <button type="button" id="accountBtn" class="btn btn-secondary btn-sm">Account</button>
         </div>
@@ -116,7 +116,7 @@
     </header>
 
     <main class="shell reading-column" id="app-main">
-      <div id="voice-helper" class="voice-helper" aria-live="polite">Warm mode: calm, full-length readings in plain language.</div>
+      <div id="voice-helper" class="voice-helper" aria-live="polite">Long mode: calm, full-length readings in plain language.</div>
       <div id="notice" class="notice-bar" hidden role="status"></div>
       <button type="button" id="alertbar" class="alert-ribbon" hidden></button>
 

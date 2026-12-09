@@ -107,14 +107,14 @@ async function runViewportSuite(label, viewport, isMobile) {
   await pg.click('#profile-drawer button[type="submit"]');
   await pg.waitForFunction(() => document.getElementById("profile-drawer").hidden === true, { timeout: 5000 });
 
-  // --- #9: Warm / Anxiety toggle helper & tooltips ---
-  const warmTitle = await pg.getAttribute('[data-voice="grounded"]', "title");
-  const anxTitle = await pg.getAttribute('[data-voice="anxiety"]', "title");
-  assert.ok(warmTitle && warmTitle.length > 10, `[${label}] Warm button has tooltip`);
-  assert.ok(anxTitle && anxTitle.length > 10, `[${label}] Anxiety button has tooltip`);
-  assert.match(await pg.innerText("#voice-helper"), /Warm mode:/i, `[${label}] helper shows Warm mode`);
+  // --- #9: Short / Long toggle helper & tooltips ---
+  const longTitle = await pg.getAttribute('[data-voice="grounded"]', "title");
+  const shortTitle = await pg.getAttribute('[data-voice="anxiety"]', "title");
+  assert.ok(longTitle && longTitle.length > 10, `[${label}] Long button has tooltip`);
+  assert.ok(shortTitle && shortTitle.length > 10, `[${label}] Short button has tooltip`);
+  assert.match(await pg.innerText("#voice-helper"), /Long mode:/i, `[${label}] helper shows Long mode`);
   await pg.click('[data-voice="anxiety"]');
-  assert.match(await pg.innerText("#voice-helper"), /Anxiety mode:/i, `[${label}] helper updates to Anxiety mode`);
+  assert.match(await pg.innerText("#voice-helper"), /Short mode:/i, `[${label}] helper updates to Short mode`);
   await pg.click('[data-voice="grounded"]');
 
   // --- #11b: Tab underline zero shift on tab switch ---

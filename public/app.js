@@ -315,8 +315,8 @@
     var helper = $("voice-helper");
     if (helper) {
       helper.textContent = state.voice === "anxiety"
-        ? "Anxiety mode: blunt, short, stripped-down takeaways focused on what's in front of you."
-        : "Warm mode: calm, full-length readings in plain language.";
+        ? "Short mode: brief, direct takeaways focused on what is in front of you."
+        : "Long mode: calm, full-length readings in plain language.";
     }
   }
 
@@ -487,7 +487,7 @@
     pill.className = verdictPillClass(cf.verdict.id);
 
     $("today-heading").textContent = isAnx
-      ? "Today (" + p.meta.targetDate + ") in anxiety style"
+      ? "Today (" + p.meta.targetDate + "), short read"
       : "Combined Cardology & Numerology read for " + shortDateLabel(p.meta.targetDate);
 
     var combinedBox = $("today-combined");
