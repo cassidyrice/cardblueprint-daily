@@ -84,13 +84,13 @@ async function runViewportSuite(label, viewport, isMobile) {
   assert.equal(await pg.locator("#authGo .btn-spinner").count(), 1, `[${label}] spinner element present`);
   // Try double-submit
   await pg.click("#authGo", { force: true }).catch(() => {});
-  await pg.waitForSelector("#view-ask.is-active .ai-terminal", { timeout: 10000 });
+  await pg.waitForSelector("#view-ask.is-active .ask-deck", { timeout: 10000 });
   assert.equal(signupRequests, 1, `[${label}] prevented double-submit on signup`);
 
-  // Verify black terminal box with blinking cursor & 2 ready-to-use questions
-  assert.equal(await pg.locator(".ai-terminal .term-cursor").count(), 1, `[${label}] blinking cursor present in terminal`);
-  assert.equal(await pg.locator(".ai-terminal .term-cmd").count(), 2, `[${label}] 2 ready-to-use suggested questions in terminal`);
-  assert.match(await pg.innerText(".ai-terminal .term-quota"), /2 free questions left/i, `[${label}] terminal shows 2 free questions left`);
+  // Verify designed Ask AI starter deck with playing-card badge & 2 ready-to-use questions
+  assert.equal(await pg.locator(".ask-deck .ask-deck-card").count(), 1, `[${label}] today's playing card badge present`);
+  assert.equal(await pg.locator(".ask-deck .ask-starter").count(), 2, `[${label}] 2 ready-to-use suggested questions present`);
+  assert.match(await pg.innerText(".ask-deck .ask-deck-sub"), /2 free questions included/i, `[${label}] starter deck shows 2 free questions included`);
 
   // Check zero horizontal overflow at this viewport
   const overAuth = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

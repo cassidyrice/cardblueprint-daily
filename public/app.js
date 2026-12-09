@@ -704,7 +704,7 @@
         '<div class="divider-block"><h2 class="block-heading">Upcoming rest &amp; review day (free preview)</h2><div class="calm-date-list">' + renderRows(topDrag, false) + "</div></div>" +
         renderGateCard(
           "+" + moreStrong + " more strong days unlocked with membership",
-          "Unlock all 5 strongest dates, every rest day, 60- and 90-day scans across Cardology and Numerology, and one-click calendar export."
+          "See all 5 strongest dates, every rest day, 60- and 90-day scans across Cardology and Numerology, and one-click calendar export."
         );
       wireGateButtons($("dates-content"));
     } else {
@@ -1212,34 +1212,28 @@
     if (!todaysMessages().length) {
       if (!me.subscribed && freeLeft() > 0) {
         var left = freeLeft();
-        var term = document.createElement("div");
-        term.className = "ai-terminal hello";
-        var q1 = "What is my biggest leverage point today across my " + t.name + " card and 1-9 number rhythm?";
+        var deck = document.createElement("div");
+        deck.className = "ask-deck hello";
+        var q1 = "What is my strongest opening today across my " + t.name + " card and 1\u20139 number rhythm?";
         var q2 = "Where am I most likely to trip myself up in this " + p.planet + " chapter, and how do I play it clean?";
-        term.innerHTML =
-          '<div class="term-bar">' +
-          '<span class="term-bar-left"><span class="term-dot" aria-hidden="true"></span><span>cardblueprints // ai companion</span></span>' +
-          '<span class="term-quota">' + left + " free " + (left === 1 ? "question" : "questions") + " left</span>" +
+        deck.innerHTML =
+          '<div class="ask-deck-head">' +
+          '<span class="ask-deck-card" aria-hidden="true">' + formatCardHtml(t.code) + "</span>" +
+          "<div>" +
+          '<h2 class="ask-deck-title">Today is a ' + esc(t.name) + " day</h2>" +
+          '<p class="ask-deck-sub">In your ' + esc(p.planet) + " chapter (" + formatCardHtml(p.birth.card.code) + ") through " + esc(p.endLabel) + " — " + left + " free " + (left === 1 ? "question" : "questions") + " included.</p>" +
+          "</div></div>" +
+          '<p class="ask-deck-label">Start with one of these two questions, or type your own below</p>' +
+          '<div class="ask-starter-list">' +
+          '<button type="button" class="ask-starter idea" data-q="' + esc(q1) + '">' + esc(q1) + "</button>" +
+          '<button type="button" class="ask-starter idea" data-q="' + esc(q2) + '">' + esc(q2) + "</button>" +
           "</div>" +
-          '<div class="term-body">' +
-          '<div class="term-meta-line">TODAY: <strong>' + esc(t.code + " " + t.name) + "</strong> · CHAPTER: <strong>" + esc(p.planet + " (" + p.birth.card.code + ")") + "</strong> until " + esc(p.endLabel) + "</div>" +
-          '<div class="term-prompt-line" id="termPromptLine" role="button" tabindex="0"><span class="term-caret">&gt;</span><span>ask your blueprint anything</span><span class="term-cursor" aria-hidden="true"></span></div>' +
-          '<div class="term-prompts-label">2 ready-to-use questions (tap to run)</div>' +
-          '<div class="term-prompts">' +
-          '<button type="button" class="term-cmd idea" data-q="' + esc(q1) + '"><span class="term-cmd-idx">[01]</span><span>' + esc(q1) + "</span></button>" +
-          '<button type="button" class="term-cmd idea" data-q="' + esc(q2) + '"><span class="term-cmd-idx">[02]</span><span>' + esc(q2) + "</span></button>" +
-          "</div>" +
-          '<div class="term-foot"><span>Full AI companion: up to ' + me.billing.dailyLimit + " questions/day · " + esc(me.billing.price) + '</span><button type="button" class="term-upgrade-link js-open-paywall">View membership</button></div>' +
-          "</div>";
-        term.querySelectorAll(".term-cmd").forEach(function (b) {
+          '<div class="ask-deck-foot"><span>Full daily AI companion (up to ' + me.billing.dailyLimit + " questions/day): " + esc(me.billing.price) + '</span><button type="button" class="ask-upgrade-link js-open-paywall">View membership</button></div>';
+        deck.querySelectorAll(".ask-starter").forEach(function (b) {
           b.addEventListener("click", function () { ask(b.getAttribute("data-q")); });
         });
-        var promptLine = term.querySelector("#termPromptLine");
-        if (promptLine) {
-          promptLine.addEventListener("click", function () { try { $("input").focus(); } catch (_e) {} });
-        }
-        wireGateButtons(term);
-        log.appendChild(term);
+        wireGateButtons(deck);
+        log.appendChild(deck);
       } else {
         var hello = document.createElement("div");
         hello.className = "hello";
