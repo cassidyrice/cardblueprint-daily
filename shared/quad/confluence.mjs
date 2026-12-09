@@ -445,7 +445,7 @@ function buildPlainLanguageAnalysis({ cards, branches, astro, transits, num, lay
   let cardAnxiety;
   if (cards.isJoker) {
     cardGrounded = sanitizeGrounded(
-      "December 31 sits outside the standard 52-card grid as the Joker, so timing relies on your Earth Branch, sky transits, and number pace today."
+      "December 31 sits outside the standard 52-card grid as the Joker, so today's timing leans primarily on your Numerology rhythm."
     );
     cardAnxiety = sanitizeAnxiety("joker birthday. no card grid to blame today.");
   } else {
@@ -466,31 +466,7 @@ function buildPlainLanguageAnalysis({ cards, branches, astro, transits, num, lay
     );
   }
 
-  // 2. Earth Branches (Chinese Zodiac) plain summary
-  const branchScore = layerScores.earth_branches;
-  const branchGrounded = sanitizeGrounded(
-    `You were born in a ${branches.natal.fullSign} year, and the active lunar calendar is ${branches.activeLunarYear.fullSign}. That sets up a ${branches.weather.label}: ${branches.weather.summary} Your main watch-out here: ${branches.weather.watchFor}`
-  );
-  const branchAnxiety = sanitizeAnxiety(
-    `${branches.natal.branch} inside a ${branches.activeLunarYear.branch} year (${branches.weather.label}).\n\n${branches.weather.anxietyLine}`
-  );
-
-  // 3. Real-Sky Astrology plain summary
-  const astroScore = layerScores.astrology;
-  const moonDesc = MOON_PHASE_PLAIN[transits.moonPhase?.name] || "keeps the daily mood steady";
-  const rxList = astroScore.activeCautionRx || [];
-  const rxLine = rxList.length
-    ? `${rxList.map((r) => `${r.name} retrograde in ${r.sign}`).join(" and ")} is active for this goal, so double-check dates, pricing, and written terms before committing.`
-    : "No key planets for this goal are retrograde today, so logistics and messages move cleanly.";
-  const topHit = transits.hits?.[0] || null;
-  const astroGrounded = sanitizeGrounded(
-    `Today's ${transits.moonPhase.name} ${moonDesc}. ${rxLine} ${translateTransitPlain(topHit)}`
-  );
-  const astroAnxiety = sanitizeAnxiety(
-    `${transits.moonPhase.name}.${rxList.length ? ` ${rxList.map((r) => `${r.name} retrograde`).join(", ")}.` : " no deal-blocking retrogrades."}\n\n${topHit ? `${topHit.transitBody} hits your birth ${topHit.natalBody}. check your tone before hitting send.` : "quiet sky. whatever happens next is on you."}`
-  );
-
-  // 4. Numerology plain summary
+  // 2. Numerology plain summary (kept separate in process; Card Blueprints subjective 1-9 repeating-rhythm interpretation)
   const numScore = layerScores.numerology;
   const uDay = num.timing.universalDay;
   const pDay = num.timing.personalDay;
@@ -500,7 +476,7 @@ function buildPlainLanguageAnalysis({ cards, branches, astro, transits, num, lay
     ? ` Your Life Path reads ${num.lifePath.label} straight across and ${num.lifePathComponent.label} by components, giving both gears.`
     : "";
   const numGrounded = sanitizeGrounded(
-    `With Life Path ${num.lifePath.label} in Personal Year ${num.timing.personalYear.value}, today runs on Universal Day ${uDay.value} (${uDay.meaning.archetype}) and Personal Day ${pDay.value} (${pDay.meaning.archetype}). Today's pace favors: ${uDay.meaning.day_tempo}${calNote}${divNote}`
+    `In our subjective 1 to 9 repeating-cycle interpretation (where 10 returns to 1 and the 1 to 9 progression repeats), your Life Path ${num.lifePath.label} inside Personal Year ${num.timing.personalYear.value} meets Universal Day ${uDay.value} (${uDay.meaning.archetype}) and Personal Day ${pDay.value} (${pDay.meaning.archetype}). Today's number rhythm favors: ${uDay.meaning.day_tempo}${calNote}${divNote}`
   );
   const numAnxiety = sanitizeAnxiety(
     `universal day ${uDay.value}. personal day ${pDay.value}. personal year ${num.timing.personalYear.value}.\n\n${uDay.meaning.anxiety_line}`
@@ -510,7 +486,7 @@ function buildPlainLanguageAnalysis({ cards, branches, astro, transits, num, lay
     {
       id: "cardology",
       name: "Cardology",
-      role: "Main chapter · 45%",
+      role: "Core card blueprint · 70%",
       score: cardScore.score,
       polarity: cardScore.polarity,
       signal: signalWord(cardScore.polarity),
@@ -521,31 +497,9 @@ function buildPlainLanguageAnalysis({ cards, branches, astro, transits, num, lay
       anxiety: cardAnxiety,
     },
     {
-      id: "earth_branches",
-      name: "Chinese Zodiac",
-      role: "Yearly weather · 20%",
-      score: branchScore.score,
-      polarity: branchScore.polarity,
-      signal: signalWord(branchScore.polarity),
-      headline: `${branches.weather.label} (${branches.natal.branch} in ${branches.activeLunarYear.branch})`,
-      grounded: branchGrounded,
-      anxiety: branchAnxiety,
-    },
-    {
-      id: "astrology",
-      name: "Real-Sky Astrology",
-      role: "Sky trigger · 20%",
-      score: astroScore.score,
-      polarity: astroScore.polarity,
-      signal: signalWord(astroScore.polarity),
-      headline: topHit ? `${transits.moonPhase.name} · ${topHit.transitBody} ${topHit.aspect} ${topHit.natalBody}` : `${transits.moonPhase.name} · Quiet natal sky`,
-      grounded: astroGrounded,
-      anxiety: astroAnxiety,
-    },
-    {
       id: "numerology",
-      name: "Numerology",
-      role: "Daily pace · 15%",
+      name: "Numerology (Our 1–9 Rhythm)",
+      role: "Subjective 1–9 cycle · 30%",
       score: numScore.score,
       polarity: numScore.polarity,
       signal: signalWord(numScore.polarity),
@@ -555,20 +509,20 @@ function buildPlainLanguageAnalysis({ cards, branches, astro, transits, num, lay
     },
   ];
 
-  // Combined 4-Engine Analysis in plain English
+  // Combined 2-System Analysis: kept separate in process, combined for nuanced inner & timing insights
   const tailwinds = engines.filter((e) => e.polarity === "supportive").map((e) => e.name);
   const steadies = engines.filter((e) => e.polarity === "neutral").map((e) => e.name);
   const drags = engines.filter((e) => e.polarity === "drag").map((e) => e.name);
 
   let bottomLine;
   if (verdict.id === "green_lock") {
-    bottomLine = `All four engines lean strongly in your favor for ${intentSpec.label.toLowerCase()} on ${cards.targetDate} (${score}/100). This is a clean green window to act, publish, pitch, or lock terms without second-guessing.`;
+    bottomLine = `Cardology and Numerology both lean strongly in your favor for ${intentSpec.label.toLowerCase()} on ${cards.targetDate} (${score}/100). Each system runs on its own independent process, and together they point to a clean green window to act, publish, pitch, or lock terms without second-guessing.`;
   } else if (verdict.id === "lean_in") {
-    bottomLine = `Taken together, the four engines give you a workable green-leaning day for ${intentSpec.label.toLowerCase()} on ${cards.targetDate} (${score}/100). Move the main ball forward, and handle one or two small guardrails cleanly.`;
+    bottomLine = `Run separately and read together, Cardology and Numerology give you a workable green-leaning day for ${intentSpec.label.toLowerCase()} on ${cards.targetDate} (${score}/100). Move the main ball forward while respecting one or two small guardrails.`;
   } else if (verdict.id === "mixed_tension") {
-    bottomLine = `The four engines split on ${cards.targetDate} for ${intentSpec.label.toLowerCase()} (${score}/100). Some layers push forward while others flag friction, which makes today better for drafting, prepping, and reversible tests than high-stakes launches.`;
+    bottomLine = `Cardology and Numerology split on ${cards.targetDate} for ${intentSpec.label.toLowerCase()} (${score}/100). One lens pushes forward while the other flags friction, which makes today better for drafting, prepping, and reversible tests than high-stakes launches.`;
   } else {
-    bottomLine = `Drag outweighs tailwind across the four engines on ${cards.targetDate} for ${intentSpec.label.toLowerCase()} (${score}/100). Use today to audit numbers, clean up loose ends, or rest instead of forcing an outcome.`;
+    bottomLine = `Drag outweighs tailwind across Cardology and Numerology on ${cards.targetDate} for ${intentSpec.label.toLowerCase()} (${score}/100). Use today to audit details, close loose ends, or rest instead of forcing an outcome.`;
   }
 
   const balanceBits = [];
@@ -580,19 +534,19 @@ function buildPlainLanguageAnalysis({ cards, branches, astro, transits, num, lay
   const weakest = [...engines].sort((a, b) => a.score - b.score)[0];
   const playIt =
     tensions.length > 0
-      ? `How to play today: lean on ${strongest.name} (${strongest.score}/100) for momentum, while respecting the main friction point (${tensions[0].headline.toLowerCase()}).`
+      ? `How to combine both lenses today: lean on ${strongest.name} (${strongest.score}/100) for momentum, while respecting the main friction point (${tensions[0].headline.toLowerCase()}).`
       : locks.length > 0
-        ? `How to play today: your strongest lift comes from ${strongest.name} (${strongest.score}/100), backed by a clear cross-system lock (${locks[0].headline}). Keep ${weakest.name} (${weakest.score}/100) tidy and move.`
-        : `How to play today: lean on ${strongest.name} (${strongest.score}/100) and keep your expectations grounded where ${weakest.name} (${weakest.score}/100) runs slower.`;
+        ? `How to combine both lenses today: your strongest lift comes from ${strongest.name} (${strongest.score}/100), backed by a clear overlap (${locks[0].headline}). Keep ${weakest.name} (${weakest.score}/100) steady and move.`
+        : `How to combine both lenses today: let ${strongest.name} (${strongest.score}/100) set your pace while keeping expectations grounded where ${weakest.name} (${weakest.score}/100) runs slower.`;
 
   const combinedGrounded = sanitizeGrounded([bottomLine, balanceBits.join(" "), playIt].join("\n\n"));
 
   const combinedAnxiety = sanitizeAnxiety(
     [
-      `four engines checked for ${intentSpec.label.toLowerCase()} on ${cards.targetDate}: ${verdict.label} (${score}/100).`,
+      `cardology + numerology checked for ${intentSpec.label.toLowerCase()} on ${cards.targetDate}: ${verdict.label} (${score}/100).`,
       tailwinds.length
         ? `helping you: ${tailwinds.join(", ")}.`
-        : "no engine is handing you a free pass today.",
+        : "neither system is handing you a free pass today.",
       drags.length
         ? `slowing you down: ${drags.join(", ")}. do not pretend you missed the warning.`
         : `loudest lever is ${strongest.name} (${strongest.score}/100). quietest is ${weakest.name} (${weakest.score}/100).`,
@@ -616,42 +570,49 @@ export function scoreDayForIntent({ cards, branches, astro, transits, num, inten
 
   const layerScores = {
     cardology: scoreCardLayer(cards, intentSpec),
-    earth_branches: scoreEarthBranchLayer(branches),
-    astrology: scoreAstrologyLayer(transits, intentSpec),
     numerology: scoreNumerologyLayer(num, intentSpec),
   };
 
   let weighted =
-    layerScores.cardology.score * w.cardology +
-    layerScores.earth_branches.score * w.earth_branches +
-    layerScores.astrology.score * w.astrology +
-    layerScores.numerology.score * w.numerology;
+    layerScores.cardology.score * 0.7 +
+    layerScores.numerology.score * 0.3;
 
-  // Cross-system confluence bonus or stacked-drag penalty
+  // Cross-system confluence bonus or stacked-drag penalty (both Cardology & Numerology aligned)
   const supportiveCount = Object.values(layerScores).filter((x) => x.polarity === "supportive").length;
   const dragCount = Object.values(layerScores).filter((x) => x.polarity === "drag").length;
-  if (supportiveCount >= 3) weighted += 7;
-  if (dragCount >= 3) weighted -= 8;
+  if (supportiveCount === 2) weighted += 6;
+  if (dragCount === 2) weighted -= 6;
 
   const score = clamp(Math.round(weighted), 5, 99);
   const verdict = pickVerdictBand(score);
-  const { locks, tensions } = buildLocksAndTensions({
-    cards,
-    branches,
-    astro,
-    transits,
-    num,
-    layerScores,
-    intentSpec,
-  });
+  const locks = [];
+  const tensions = [];
+  if (layerScores.cardology.polarity === "supportive" && layerScores.numerology.polarity === "supportive") {
+    locks.push({
+      headline: `Cardology (${layerScores.cardology.score}/100) and Numerology (${layerScores.numerology.score}/100) both support ${intentSpec.label.toLowerCase()}`,
+    });
+  }
+  if (layerScores.cardology.polarity === "drag" && layerScores.numerology.polarity === "drag") {
+    tensions.push({
+      headline: `Both Cardology and your daily number rhythm call for patience today`,
+    });
+  } else if (layerScores.cardology.polarity === "drag") {
+    tensions.push({
+      headline: `Cardology flags friction in your ${cards.isJoker ? "day" : cards.currentPeriod.planet + " chapter"}`,
+    });
+  } else if (layerScores.numerology.polarity === "drag") {
+    tensions.push({
+      headline: `Universal Day ${num.timing.universalDay.value} / Personal Day ${num.timing.personalDay.value} runs slower for ${intentSpec.label.toLowerCase()}`,
+    });
+  }
 
-  // Build crisp Grounded & Anxiety-Style daily summaries
+  // Build crisp Grounded & Anxiety-Style daily summaries (Cardology + Numerology only)
   const cardPart = cards.isJoker
     ? "December 31 Joker sits outside the 52-card spread."
     : `Your ${cards.currentPeriod.planet} 52-day chapter (${cards.currentPeriod.birth.code}) sets the main frame, with ${cards.today.birth.code} running today.`;
 
   const groundedSummary = sanitizeGrounded(
-    `${verdict.label} (${score}/100) for ${intentSpec.label.toLowerCase()} on ${cards.targetDate}. ${cardPart} ${branches.activeLunarYear.fullSign} gives ${branches.weather.label} terrain, while Universal Day ${num.timing.universalDay.value} and Personal Day ${num.timing.personalDay.value} set the daily tempo. ${verdict.grounded_frame}`
+    `${verdict.label} (${score}/100) for ${intentSpec.label.toLowerCase()} on ${cards.targetDate}. ${cardPart} On our 1 to 9 repeating number rhythm, Universal Day ${num.timing.universalDay.value} and Personal Day ${num.timing.personalDay.value} set the daily tempo. ${verdict.grounded_frame}`
   );
 
   const doAction = sanitizeGrounded(
@@ -663,7 +624,7 @@ export function scoreDayForIntent({ cards, branches, astro, transits, num, inten
   const avoidAction = sanitizeGrounded(
     tensions.length > 0
       ? tensions[0].headline + ". Slow down before making irreversible commitments."
-      : branches.weather.watchFor
+      : (!cards.isJoker && cards.today.birth?.note?.shadow) || num.timing.universalDay.meaning.watch_for || "Avoid rushing commitments before checking the basics."
   );
 
   const surrealLine =
@@ -676,7 +637,7 @@ export function scoreDayForIntent({ cards, branches, astro, transits, num, inten
       `${cards.targetDate}. ${verdict.label} (${score}/100).`,
       cards.isJoker
         ? "joker card. no grid is saving you today."
-        : `${cards.today.birth.code} today inside your ${cards.currentPeriod.planet} chapter (${cards.currentPeriod.birth.code}). ${branches.natal.branch} in a ${branches.activeLunarYear.branch} year.`,
+        : `${cards.today.birth.code} today inside your ${cards.currentPeriod.planet} chapter (${cards.currentPeriod.birth.code}). universal day ${num.timing.universalDay.value}, personal day ${num.timing.personalDay.value}.`,
       verdict.anxiety_frame,
       surrealLine,
     ].join("\n\n")

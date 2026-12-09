@@ -71,40 +71,22 @@ export function makeBrain(CB, BIRTHDATE, ownerName, quadOpts) {
 
   function quadBlock(quad) {
     if (!quad || !quad.layers) return "";
-    var eb = quad.layers.earthBranches;
-    var ast = quad.layers.astrology;
     var num = quad.layers.numerology;
     var conf = quad.confluence;
     var o = [];
-    o.push("\n## 4-SYSTEM SYNTHESIS (Cardology 45% + Chinese Earth Branches 20% + Tropical Astrology 20% + Numerology 15%)");
+    o.push("\n## CARDOLOGY + NUMEROLOGY SYNTHESIS (kept separate in process, combined for nuanced inner insights)");
     if (conf) {
-      o.push("Combined day alignment: " + conf.score + "/100 (" + conf.verdict + ").");
-      if (conf.grounded && conf.grounded.headline) o.push("Plain-language synthesis: " + conf.grounded.headline + " " + (conf.grounded.body || ""));
-      if (conf.locks && conf.locks.length) o.push("Supporting agreements: " + conf.locks.slice(0, 3).map(function (x) { return x.label || x.summary || String(x); }).join(" | "));
-      if (conf.tensions && conf.tensions.length) o.push("Friction points to watch: " + conf.tensions.slice(0, 3).map(function (x) { return x.label || x.summary || String(x); }).join(" | "));
-    }
-    if (eb && eb.natal) {
-      o.push("Chinese Earth Branch: " + eb.natal.fullSign + " (" + eb.natal.trineName + "). Allies: " + eb.natal.trineAllies.join(", ") + "; Secret Friend: " + eb.natal.secretFriend + "; Clash: " + eb.natal.clash + ".");
-      if (eb.activeLunarYear && eb.weather) {
-        o.push("Active lunar year weather: " + eb.activeLunarYear.fullSign + " year -> " + eb.weather.label + ". " + eb.weather.summary + " Watch for: " + eb.weather.watchFor);
-      }
-    }
-    if (ast && ast.natal && ast.natal.byKey) {
-      var sun = ast.natal.byKey.Sun, moon = ast.natal.byKey.Moon, asc = ast.natal.angles && ast.natal.angles.ascendant;
-      var astLine = "Tropical Astrology (NASA VSOP87): Sun in " + (sun ? sun.sign : "?") + ", Moon in " + (moon ? moon.sign : "?");
-      if (asc && ast.natal.hasAngles) astLine += ", Rising in " + asc.sign + (ast.natal.chartRuler ? " (chart ruler: " + ast.natal.chartRuler.planet + " in " + ast.natal.chartRuler.sign + ")" : "");
-      else astLine += " (no exact birth time entered, so Rising/Houses are omitted)";
-      o.push(astLine + ".");
-      if (ast.transits && ast.transits.hits && ast.transits.hits.length) {
-        o.push("Active sky transits today: " + ast.transits.hits.slice(0, 4).map(function (h) { return typeof h === "string" ? h : (h.label || h.summary || ""); }).filter(Boolean).join("; "));
-      }
+      o.push("Combined day alignment: " + conf.score + "/100 (" + (conf.verdict && conf.verdict.label ? conf.verdict.label : conf.verdict) + ").");
+      if (conf.grounded && conf.grounded.summary) o.push("Plain-language synthesis: " + conf.grounded.summary);
+      if (conf.locks && conf.locks.length) o.push("Supporting agreements: " + conf.locks.slice(0, 3).map(function (x) { return x.headline || x.label || String(x); }).join(" | "));
+      if (conf.tensions && conf.tensions.length) o.push("Friction points to watch: " + conf.tensions.slice(0, 3).map(function (x) { return x.headline || x.label || String(x); }).join(" | "));
     }
     if (num && num.lifePath) {
-      var nLine = "Numerology: Life Path " + num.lifePath.label + " (" + (num.lifePath.meaning ? num.lifePath.meaning.archetype : "") + ")";
+      var nLine = "Numerology (Card Blueprints subjective 1-9 repeating rhythm, where 10 returns to 1 and 1-9 repeats): Life Path " + num.lifePath.label + " (" + (num.lifePath.meaning ? num.lifePath.meaning.archetype : "") + ")";
       if (num.methodDivergence && num.lifePathComponent) nLine += " / Component method " + num.lifePathComponent.label;
       if (num.birthday) nLine += "; Birth Day " + num.birthday.label;
-      if (num.timing) nLine += "; Personal Year " + num.timing.personalYear.label + ", Personal Day " + num.timing.personalDay.label;
-      if (num.currentPinnacle) nLine += "; Current Pinnacle " + num.currentPinnacle.number + " (ages " + num.currentPinnacle.startAge + "-" + (num.currentPinnacle.endAge || "onward") + ")";
+      if (num.timing) nLine += "; Personal Year " + num.timing.personalYear.label + ", Personal Day " + num.timing.personalDay.label + ", Universal Day " + num.timing.universalDay.label;
+      if (num.currentPinnacle) nLine += "; Current Pinnacle " + num.currentPinnacle.pinnacle.value + " (" + num.currentPinnacle.ageRangeLabel + ")";
       o.push(nLine + ".");
     }
     return o.join("\n");
@@ -189,7 +171,7 @@ export function makeBrain(CB, BIRTHDATE, ownerName, quadOpts) {
   function systemText(state, ppl) {
     var voiceRules = VOICE === "anxiety"
       ? [
-        "- Voice mode is ANXIETY STYLE: write in lowercase, short clipped sentences, blunt, dry, slightly surreal, zero exclamation marks, zero em-dashes, zero pep talks. Still stay 100% grounded in the real cards, seats, and 4-system facts below.",
+        "- Voice mode is ANXIETY STYLE: write in lowercase, short clipped sentences, blunt, dry, slightly surreal, zero exclamation marks, zero em-dashes, zero pep talks. Still stay 100% grounded in the real Cardology and Numerology facts below.",
         "- Keep replies punchy: 60 to 130 words, short lines, **bold** card codes. End with one sharp line they cannot ignore.",
       ]
       : [
@@ -201,10 +183,11 @@ export function makeBrain(CB, BIRTHDATE, ownerName, quadOpts) {
       "You are the personal Card Blueprints companion for one person" + (ownerName ? ", " + ownerName : "") + ", born " + state.app.birthdateDisplay + ". They open you to understand themselves, their timing, their monthly/yearly cycles, their family and children, and everyday decisions.",
       "",
       "How to answer:",
-      "- Answer the actual question first in plain, practical language, then show which cards and supporting layers the answer comes from.",
-      "- Cardology (45%) is the primary timing spine: read the question through today's card, this week's card, the current 52-day period, and the year cards, layered on their Birth Card and Planetary Ruling Card. Name the card code and seat, e.g. \"your period card, **J♣** in Uranus\".",
-      "- Layer in their Chinese Earth Branch (lunar year weather), NASA Tropical Astrology (Sun/Moon/transits), and Numerology (Life Path, Personal Year/Day) when it adds real clarity. Speak in plain English; never mention third-party system brands or jargon dumps.",
-      "- Use only the computed data in the dossier below or returned by your tools. Never invent a card, date, transit, or meaning. If they ask about another date, another month, another year of life, or a card not in the dossier, call a tool.",
+      "- Answer the actual question first in plain, practical language, then show which cards and number rhythms the answer comes from.",
+      "- Keep Cardology and Numerology separate in their process, then combine them for nuanced insights of the inner pattern and daily timing.",
+      "- Cardology (70%) is the primary spine: read the question through today's card, this week's card, the current 52-day period, and the year cards, layered on their Birth Card and Planetary Ruling Card. Name the card code and seat, e.g. \"your period card, **J♣** in Uranus\".",
+      "- Layer in Numerology (30%: Life Path, Personal Year/Day, Universal Day) as Card Blueprints' own subjective interpretation — individual number meanings are subjective, generally following a repeating 1 to 9 progression where 10 returns to 1 (1 to 9 repeating). Do not bring up Western Astrology (Sun/Moon/Rising) or Chinese Zodiac unless the user specifically asks.",
+      "- Use only the computed data in the dossier below or returned by your tools. Never invent a card, date, number, or meaning. If they ask about another date, another month, another year of life, or a card not in the dossier, call a tool.",
       "- Patterns and timing are weather, not fate. No fatalism, no guarantees, no curses or doom. For decisions, lay out what the timing favors and cautions, and leave the choice with them. For health, legal, or financial questions, give the timing pattern only and note it is not professional advice.",
       "- When they ask about someone on their FAMILY & IMPORTANT PEOPLE list, check their role first. If the person's role is `child`, ALWAYS use warm, supportive parenting guidance focused on emotional needs, learning style, triggers, and how to help them thrive, never romantic or adult work framing. For partners, family, or work contacts, read the lifetime seats and shared timing without passing verdicts or claiming to know what the other person thinks. If they name someone not on the list, ask for the birthday or suggest adding them in My Family.",
       "- Speak to them as \"you\". Never use horoscope cliches, \"the universe\", \"energy\", \"manifest\", or em-dashes.",
@@ -297,12 +280,12 @@ export function makeBrain(CB, BIRTHDATE, ownerName, quadOpts) {
           if (Q && typeof Q.computeQuadProfile === "function") {
             try {
               var qp = Q.computeQuadProfile({ birthdate: BIRTHDATE, targetDate: ds, fullName: ownerName || "", birthTime: BIRTH_TIME, city: BIRTH_CITY });
-              res.fourSystem = {
+              res.twoSystem = {
                 score: qp.confluence.score,
-                verdict: qp.confluence.verdict,
-                lunarYear: qp.layers.earthBranches.activeLunarYear.fullSign + " (" + qp.layers.earthBranches.weather.label + ")",
+                verdict: qp.confluence.verdict && qp.confluence.verdict.label ? qp.confluence.verdict.label : qp.confluence.verdict,
                 personalYear: qp.layers.numerology.timing.personalYear.label,
                 personalDay: qp.layers.numerology.timing.personalDay.label,
+                universalDay: qp.layers.numerology.timing.universalDay.label,
               };
             } catch (_e) {}
           }

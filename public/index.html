@@ -33,7 +33,7 @@
         <span class="brand-name">Card Blueprints</span>
       </div>
       <h1 id="authTitle" class="auth-title">Enter your birthday</h1>
-      <p id="authSub" class="auth-sub">Get an instant free preview of your Birth Card, Life Path, Sun sign, Chinese Zodiac, and today's 4-system score.</p>
+      <p id="authSub" class="auth-sub">Get an instant free preview of your Birth Card, Planetary Ruling Card, Life Path rhythm, and today's Cardology + Numerology score.</p>
 
       <div id="teaserStep" class="teaser-step">
         <form id="teaserForm" class="auth-form">
@@ -129,7 +129,7 @@
               <span id="id-headline" class="identity-headline">Loading your blueprint...</span>
               <span id="id-tier-pill" class="pill pill-lean">Free preview</span>
             </div>
-            <div id="id-subline" class="identity-subline">Cardology &middot; Chinese Zodiac &middot; Astrology &middot; Numerology</div>
+            <div id="id-subline" class="identity-subline">Cardology &middot; Numerology (1&ndash;9 repeating rhythm)</div>
           </div>
         </div>
         <div class="identity-actions">
@@ -147,23 +147,11 @@
             <span class="field-label">Reading date</span>
             <input id="inp-date" type="date" required />
           </label>
-          <label class="field">
-            <span class="field-label">Birth time (optional, 24h)</span>
-            <input id="inp-time" type="time" />
-          </label>
-        </div>
-        <div class="form-grid-3 form-row-gap">
-          <label class="field">
-            <span class="field-label">Birth city (optional, for Rising sign)</span>
-            <input id="inp-city" type="text" maxlength="80" placeholder="Kalispell, MT" autocomplete="off" />
-          </label>
           <div class="field field-end">
             <button type="submit" class="btn btn-primary">Save details</button>
           </div>
-          <div class="field field-end">
-            <p id="profileMsg" class="small-msg" style="margin:0"></p>
-          </div>
         </div>
+        <p id="profileMsg" class="small-msg" style="margin:8px 0 0"></p>
       </form>
 
       <!-- ==================== TAB 1: YOUR BLUEPRINT ==================== -->
@@ -171,7 +159,7 @@
         <div class="section-head">
           <div>
             <h1 id="bp-h1" class="page-title">Your Personal Blueprint</h1>
-            <p class="page-sub">Read one calm chapter at a time: strengths, money potential, life purpose, and all four systems woven together.</p>
+            <p class="page-sub">Read one calm chapter at a time: strengths, money potential, life purpose, and Cardology + Numerology combined for nuanced inner insights.</p>
           </div>
           <div class="section-actions">
             <button type="button" id="btn-ask-chapter" class="btn btn-primary btn-sm">Ask companion</button>
@@ -183,7 +171,7 @@
           <button type="button" class="subtab is-active" role="tab" data-bp-tab="personality" data-label="Personality &amp; Gifts" aria-selected="true">Personality &amp; Gifts</button>
           <button type="button" class="subtab" role="tab" data-bp-tab="money" data-label="Money &amp; Business" aria-selected="false">Money &amp; Business</button>
           <button type="button" class="subtab" role="tab" data-bp-tab="purpose" data-label="Purpose &amp; Karma" aria-selected="false">Purpose &amp; Karma</button>
-          <button type="button" class="subtab" role="tab" data-bp-tab="systems" data-label="All 4 Systems" aria-selected="false">All 4 Systems</button>
+          <button type="button" class="subtab" role="tab" data-bp-tab="systems" data-label="Cardology + Numerology" aria-selected="false">Cardology + Numerology</button>
         </div>
 
         <article class="card story-card">
@@ -227,7 +215,7 @@
               <span id="today-verdict-pill" class="pill pill-lean">--</span>
             </div>
 
-            <h2 id="today-heading" class="story-title">Combined 4-engine read for today</h2>
+            <h2 id="today-heading" class="story-title">Combined Cardology &amp; Numerology read for today</h2>
             <div id="today-combined" class="story-prose"></div>
 
             <div class="two-notes">
@@ -242,7 +230,7 @@
             </div>
 
             <div class="divider-block">
-              <h3 class="block-heading">What each of the 4 engines sees today</h3>
+              <h3 class="block-heading">Each system on its own process today</h3>
               <div id="today-engines-list" class="engine-stack"></div>
             </div>
           </article>
@@ -418,7 +406,7 @@
           </div>
 
           <div class="divider-block">
-            <h2 class="story-title">5. How all 4 systems work together</h2>
+            <h2 class="story-title">5. How Cardology &amp; Numerology work separately and together</h2>
             <div id="guide-four-systems" class="engine-stack"></div>
           </div>
 
@@ -462,7 +450,7 @@
             <div id="chat-locked-bar" class="chat-locked-bar" hidden>
               <div class="chat-locked-copy">
                 <strong id="chat-locked-title">You've used your 2 free questions</strong>
-                <span>Subscribe to keep asking your 4-system companion every day.</span>
+                <span>Subscribe to keep asking your Cardology &amp; Numerology companion every day.</span>
               </div>
               <button type="button" id="chat-locked-cta" class="btn btn-accent btn-sm">View membership</button>
             </div>

@@ -229,7 +229,7 @@ export function computeMonthlyReading({
   const overviewParagraphs = [
     cleanWarm(chapterShiftText),
     cleanWarm(
-      `Across the wider calendar, you are moving through a ${midBranch.activeLunarYear.fullSign} lunar year (${midBranch.weather.label} for your natal ${midBranch.natal.fullSign}) and Personal Year ${midNum.timing.personalYear.value} (${midNum.timing.personalYear.meaning.archetype}). The average daily pace this month lands at ${avgScore}/100, with your strongest open windows clustering around ${bestDays.slice(0, 2).map((d) => `${d.date} (${d.cardToday}, ${d.score}/100)`).join(" and ")}.`
+      `Run separately through our Numerology 1 to 9 repeating-rhythm interpretation, you are moving through Personal Year ${midNum.timing.personalYear.value} (${midNum.timing.personalYear.meaning.archetype}). Combined with your active cards, the average daily pace this month lands at ${avgScore}/100, with your strongest open windows clustering around ${bestDays.slice(0, 2).map((d) => `${d.date} (${d.cardToday}, ${d.score}/100)`).join(" and ")}.`
     ),
     cleanWarm(
       `${periodsInMonth[0]?.practice ? `Practical focus for ${monthLabel}: ${periodsInMonth[0].practice} ` : ""}Save the slower days (${slowDays.slice(0, 2).map((d) => d.date).join(", ")}) for recovery, reviewing paperwork, and trimming clutter rather than forcing big yes-or-no decisions.`
@@ -259,7 +259,7 @@ export function computeMonthlyReading({
     avgScore,
     periodsInMonth,
     weeksInMonth,
-    moonHighlights,
+    moonHighlights: [],
     bestDays,
     slowDays,
     overviewParagraphs,
@@ -330,12 +330,12 @@ export function computeLifeEra({ birthdate, age, fullName = "", birthTime = "", 
           `Age ${safeAge} (${cards.year.startLabel} to ${cards.year.endLabel}) is year ${cards.year.longRange.yearInCycle} of your 7-year cycle spanning ages ${cards.year.longRange.cycleStartAge} to ${cards.year.longRange.cycleEndAge}. Your Long Range theme card is the ${cards.year.longRange.name} (${cards.year.longRange.code}), while ${cards.year.pluto.name} (${cards.year.pluto.code}) marks the core change this year invites and ${cards.year.result.name} (${cards.year.result.code}) shows what grows out of it.`
         ),
         cleanWarm(
-          `At age ${safeAge}, you are also inside your ${num.currentPinnacle.title} (${num.currentPinnacle.ageRangeLabel}) with Pinnacle ${num.currentPinnacle.pinnacle.value} (${num.currentPinnacle.pinnacle.meaning.archetype}), Personal Year ${num.timing.personalYear.value} (${num.timing.personalYear.meaning.archetype}), and a ${branches.activeLunarYear.fullSign} lunar year (${branches.weather.label}).`
+          `At age ${safeAge}, our separate Numerology 1 to 9 progression places you inside your ${num.currentPinnacle.title} (${num.currentPinnacle.ageRangeLabel}) with Pinnacle ${num.currentPinnacle.pinnacle.value} (${num.currentPinnacle.pinnacle.meaning.archetype}) and Personal Year ${num.timing.personalYear.value} (${num.timing.personalYear.meaning.archetype}).`
         ),
       ]
     : [
         cleanWarm(
-          `At age ${safeAge}, you sit inside your ${num.currentPinnacle.title} (${num.currentPinnacle.ageRangeLabel}) with Personal Year ${num.timing.personalYear.value} and a ${branches.activeLunarYear.fullSign} lunar year (${branches.weather.label}).`
+          `At age ${safeAge}, our separate Numerology 1 to 9 progression places you inside your ${num.currentPinnacle.title} (${num.currentPinnacle.ageRangeLabel}) with Personal Year ${num.timing.personalYear.value}.`
         ),
       ];
 
@@ -390,13 +390,13 @@ function buildChildPlaybook(childMember, childQuad, parentQuads, parentPairs) {
       `${childMember.name} is wired around ${c.isJoker ? "the Joker, bringing unusual curiosity and adaptability across settings" : `the ${c.birthCard.name} (${c.birthCard.code})${c.primaryRuling ? ` paired with the ${c.primaryRuling.name} (${c.primaryRuling.code}) as their Planetary Ruling Card` : ""}. ${c.birthCard.coreIdentity || ""}`}`
     ),
     cleanWarm(
-      `With a ${b.natal.fullSign} Chinese Zodiac sign (${b.natal.trineName}), ${sun.sign} Sun, ${moon.sign} Moon, and Life Path ${n.lifePath.label} (${n.lifePath.meaning.archetype}), their natural spark shows up best when ${b.natal.profile.sweetSpot.charAt(0).toLowerCase() + b.natal.profile.sweetSpot.slice(1)}`
+      `Run separately through our 1 to 9 repeating Numerology interpretation, ${childMember.name} carries Life Path ${n.lifePath.label} (${n.lifePath.meaning.archetype}), so their natural spark shows up best when ${n.lifePath.meaning.sweet_spot.charAt(0).toLowerCase() + n.lifePath.meaning.sweet_spot.slice(1)}`
     ),
   ];
 
   const emotionalAndLearning = [
     cleanWarm(
-      `Emotional core (${suitInfo.name} suit + ${moon.sign} Moon): ${suitInfo.emotionalCore} ${moonTip}`
+      `Emotional core (${suitInfo.name} suit): ${suitInfo.emotionalCore}`
     ),
     cleanWarm(
       `How ${childMember.name} learns and communicates best: ${suitInfo.learningStyle}`
@@ -405,7 +405,7 @@ function buildChildPlaybook(childMember, childQuad, parentQuads, parentPairs) {
 
   const triggersAndSupport = [
     cleanWarm(
-      `What tends to trigger resistance or shutdown: ${suitInfo.stressTrigger} Under stress, watch for this pattern from their blueprint: ${!c.isJoker ? c.birthCard.lens?.under || c.birthCard.watchFor || b.natal.profile.under : b.natal.profile.under}`
+      `What tends to trigger resistance or shutdown: ${suitInfo.stressTrigger} Under stress, watch for this pattern from their blueprint: ${!c.isJoker ? c.birthCard.lens?.under || c.birthCard.watchFor || n.lifePath.meaning.watch_for : n.lifePath.meaning.watch_for}`
     ),
     cleanWarm(
       `What works much better instead: ${suitInfo.whatWorksInstead} When encouraging them: ${suitInfo.praiseStyle}`
@@ -415,20 +415,20 @@ function buildChildPlaybook(childMember, childQuad, parentQuads, parentPairs) {
   const rightNowSeason = !c.isJoker
     ? [
         cleanWarm(
-          `Right now (${c.currentPeriod.startLabel} to ${c.currentPeriod.endLabel}), ${childMember.name} is moving through their ${c.currentPeriod.planet} 52-day season (${c.currentPeriod.birth.code}: ${c.currentPeriod.reading?.title || c.currentPeriod.planet}). ${c.currentPeriod.reading?.omenLine || ""} Meanwhile, this ${b.activeLunarYear.fullSign} lunar year feels like a ${b.weather.label} for them: ${b.weather.summary}`
+          `Right now (${c.currentPeriod.startLabel} to ${c.currentPeriod.endLabel}), ${childMember.name} is moving through their ${c.currentPeriod.planet} 52-day season (${c.currentPeriod.birth.code}: ${c.currentPeriod.reading?.title || c.currentPeriod.planet}). ${c.currentPeriod.reading?.omenLine || ""} In our separate Numerology cycle, they are in Personal Year ${n.timing.personalYear.value} (${n.timing.personalYear.meaning.archetype}).`
         ),
       ]
     : [
         cleanWarm(
-          `This ${b.activeLunarYear.fullSign} lunar year brings a ${b.weather.label} for ${childMember.name}: ${b.weather.summary}`
+          `In our separate Numerology cycle, ${childMember.name} is moving through Personal Year ${n.timing.personalYear.value} (${n.timing.personalYear.meaning.archetype}).`
         ),
       ];
 
   const parentLinks = parentPairs.map((pair) => ({
     label: `${pair.personA.name} and ${childMember.name}`,
-    branchLabel: pair.layers.earthBranches.label,
+    branchLabel: `Ease ${pair.alignmentIndex}/100`,
     summary: cleanWarm(
-      `${pair.layers.cardology.permanentLinks[0] ? `${pair.layers.cardology.permanentLinks[0].summary} ` : ""}${pair.layers.earthBranches.summary} ${pair.layers.earthBranches.watchFor}`
+      `${pair.layers.cardology.permanentLinks[0] ? `${pair.layers.cardology.permanentLinks[0].summary} ` : ""}${pair.layers.numerology.summary}`
     ),
     nextSharedDay: pair.layers.cardology.sharedAlerts[0] || null,
   }));
@@ -606,7 +606,7 @@ export async function computeFamilyHub({ owner, members = [], targetDate }) {
             `Together, your household (${allPeople.map((p) => `${p.name} ${p.quad.layers.cardology.isJoker ? "Joker" : p.quad.layers.cardology.birthCard.code}`).join(", ")}) leans strongest toward ${topSuit[0]} themes in daily life, while ${quietSuit[0]} shows up least automatically. That means ${topSuit[0] === "Hearts" ? "feelings and belonging drive the room" : topSuit[0] === "Clubs" ? "conversation, ideas, and mental curiosity drive the room" : topSuit[0] === "Diamonds" ? "practical plans, fairness, and tangible stability drive the room" : "discipline, grit, and quiet focus drive the room"}, and making deliberate space for ${quietSuit[0] === "Hearts" ? "slow emotional check-ins" : quietSuit[0] === "Clubs" ? "open curiosity and talking things out" : quietSuit[0] === "Diamonds" ? "clear practical routines and fun rewards" : "calm boundaries and real rest"} keeps the house balanced.`
           ),
           cleanWarm(
-            `${allyPairs.length ? `Natural glue in the home: ${allyPairs.map((p) => `${p.label} (${p.layers.earthBranches.label})`).join(" and ")} share easy, instinctive alignment that helps steady everyone else. ` : ""}${clashPairs.length ? `Where friction shows up fastest: ${clashPairs.map((p) => `${p.label} (${p.layers.earthBranches.label})`).join(" and ")} process pace and priorities differently, so naming expectations out loud prevents small misunderstandings from snowballing.` : "None of your pairs sit in a hard Chinese Zodiac clash, meaning tension usually comes from busy schedules rather than opposing instincts."}`
+            `Across your household's separate Cardology and Numerology profiles, pay attention to where different Life Paths (${allPeople.map((p) => `${p.name}: ${p.quad.layers.numerology.lifePath.label}`).join(", ")}) move at different speeds. Naming expectations out loud keeps different rhythms complementary instead of colliding.`
           ),
           cleanWarm(
             `${familyDays[0] ? `Watch ${familyDays[0].date} (${familyDays[0].card}): ${familyDays[0].pairLabel} share an active card overlap, making it a meaningful day for unhurried connection.` : "Pick one predictable weekly rhythm together where phones stay away and each person gets a turn choosing what you do."}`
@@ -622,7 +622,7 @@ export async function computeFamilyHub({ owner, members = [], targetDate }) {
       anxiety: cleanAnxiety(
         allPeople.length < 2
           ? "add your people above to see how your whole house actually collides."
-          : `${allPeople.map((p) => `${p.name} (${p.quad.layers.cardology.isJoker ? "joker" : p.quad.layers.cardology.birthCard.code})`).join(" + ")}.\n\nstrongest suit in the house: ${topSuit[0]}. quietest: ${quietSuit[0]}.\n\n${clashPairs.length ? `friction pair: ${clashPairs[0].label}. say what you mean before guessing.` : "no hard zodiac clash in the house. the stress is mostly your calendar."}`
+          : `${allPeople.map((p) => `${p.name} (${p.quad.layers.cardology.isJoker ? "joker" : p.quad.layers.cardology.birthCard.code})`).join(" + ")}.\n\nstrongest suit in the house: ${topSuit[0]}. quietest: ${quietSuit[0]}.\n\nname expectations out loud before your schedules collide.`
       ),
       upcomingFamilyDays: familyDays.slice(0, 6),
     },

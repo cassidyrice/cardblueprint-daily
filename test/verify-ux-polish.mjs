@@ -59,10 +59,12 @@ async function runViewportSuite(label, viewport, isMobile) {
   await pg.waitForSelector("#teaserResult", { state: "visible" });
   const teaserText = await pg.innerText("#teaserResult");
   assert.match(teaserText, /Eight of Diamonds/i, `[${label}] teaser shows Birth Card`);
+  assert.match(teaserText, /Five of Clubs/i, `[${label}] teaser shows Planetary Ruling Card`);
   assert.match(teaserText, /Life Path/i, `[${label}] teaser shows Life Path`);
-  assert.match(teaserText, /Aquarius/i, `[${label}] teaser shows Sun sign`);
-  assert.match(teaserText, /Goat/i, `[${label}] teaser shows Chinese Zodiac`);
+  assert.match(teaserText, /Personal Year/i, `[${label}] teaser shows Personal Year`);
+  assert.match(teaserText, /1–9 progression/i, `[${label}] teaser frames 1-9 repeating rhythm`);
   assert.match(teaserText, /\/100/, `[${label}] teaser shows today's combined score`);
+  assert.doesNotMatch(teaserText, /Chinese Zodiac|Aquarius|Goat/i, `[${label}] teaser omits Astrology and Chinese Zodiac`);
   assert.equal(await pg.isVisible("#saveBlueprintHead"), true, `[${label}] Save your blueprint header visible`);
   assert.equal(await pg.inputValue("#aBirth"), "1991-02-17", `[${label}] birthday prefilled in signup form`);
   assert.equal(await pg.isVisible("#authSwap"), true, `[${label}] "I already have an account" still visible on step 2`);
@@ -87,7 +89,7 @@ async function runViewportSuite(label, viewport, isMobile) {
 
   // Check zero horizontal overflow at this viewport
   const overAuth = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  assert.equal(overAuth, 0, `[${label}] 0 horizontal overflow on Blueprint`);
+  assert.ok(overAuth <= 0, `[${label}] 0 horizontal overflow on Blueprint (got ${overAuth})`);
 
   // --- #5: Birth details panel default collapsed + auto-collapse on tab switch + save ---
   assert.equal(await pg.isVisible("#profile-drawer"), false, `[${label}] birth details default collapsed`);
@@ -96,7 +98,7 @@ async function runViewportSuite(label, viewport, isMobile) {
   await pg.click('[data-view="cycles"]');
   assert.equal(await pg.isVisible("#profile-drawer"), false, `[${label}] birth details auto-collapses on tab switch`);
   await pg.click("#btn-toggle-profile");
-  await pg.fill("#inp-city", "Kalispell, MT");
+  await pg.fill("#inp-name", "Cassidy");
   await pg.click('#profile-drawer button[type="submit"]');
   await pg.waitForFunction(() => document.getElementById("profile-drawer").hidden === true, { timeout: 5000 });
 
@@ -182,7 +184,7 @@ async function runViewportSuite(label, viewport, isMobile) {
   await pg.waitForSelector(".ai-loading", { state: "visible" });
   assert.equal(await pg.locator(".ai-loading-card").count(), 1, `[${label}] pulsing card visible`);
   assert.equal(await pg.locator(".ai-shimmer-bar").count(), 1, `[${label}] progress shimmer visible`);
-  assert.match(await pg.innerText(".ai-loading-title"), /Reading your 4-system blueprint/i, `[${label}] loading title visible`);
+  assert.match(await pg.innerText(".ai-loading-title"), /Cardology & Numerology blueprint/i, `[${label}] loading title visible`);
   assert.equal(await pg.innerText("#send"), "Stop", `[${label}] Stop button stays visible during AI loading`);
 
   // Wait for Q1 to finish streaming (Send button restored)
