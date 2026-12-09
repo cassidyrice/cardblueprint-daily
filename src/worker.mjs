@@ -551,7 +551,7 @@ async function chat(env, request, user, ctx) {
       for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
         const turn = await callOpenRouter(
           env,
-          { model, max_tokens: 1024, messages, tools: openAiTools },
+          { model, max_tokens: 2048, reasoning: { enabled: false }, messages, tools: openAiTools },
           (t) => { full += t; send("text", { delta: t }); }
         );
         const calls = turn.toolCalls || [];
