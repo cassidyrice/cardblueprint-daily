@@ -1183,7 +1183,6 @@ html, body {
   height: 8px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 8px rgba(179, 13, 41, 0.7);
   flex-shrink: 0;
 }
 
