@@ -470,6 +470,7 @@
   function renderCyclesTab() {
     var p = state.profile;
     if (!p || !p.companion) return;
+    var c = p.layers.cardology;
     var cf = p.confluence;
     var pl = cf.plainLanguage;
     var rn = p.companion.rightNow;
@@ -477,13 +478,46 @@
 
     $("btn-export-ics").setAttribute("href", "/api/ics?date=" + encodeURIComponent(state.date) + "&intent=" + encodeURIComponent(state.intent));
 
+    // At-a-glance 3-tier strip (Today -> This Week -> This 52-Day Season)
+    var glanceEl = $("cycles-glance");
+    if (glanceEl) {
+      if (c.isJoker) {
+        glanceEl.innerHTML =
+          '<div class="glance-tile"><span class="glance-label">Today</span><span class="glance-card">December 31 Joker</span><span class="glance-meta">Outside the 52-card grid</span></div>';
+      } else {
+        var wk = c.currentWeek;
+        var cp = c.currentPeriod;
+        glanceEl.innerHTML =
+          '<button type="button" class="glance-tile" data-jump-cyc="today">' +
+          '<span class="glance-label">Today (' + esc(shortDateLabel(p.meta.targetDate)) + ')</span>' +
+          '<span class="glance-card">' + formatCardHtml(c.today.birth.code) + " " + esc(c.today.birth.name) + "</span>" +
+          '<span class="glance-meta">' + esc(c.today.birth.title || "Daily focus card") + "</span>" +
+          "</button>" +
+          '<button type="button" class="glance-tile" data-jump-cyc="month">' +
+          '<span class="glance-label">This week (' + esc(wk.startLabel) + " to " + esc(wk.endLabel) + ")</span>" +
+          '<span class="glance-card">' + formatCardHtml(wk.birth.code) + " " + esc(wk.birth.name) + "</span>" +
+          '<span class="glance-meta">' + esc(wk.planet) + " week · " + esc(wk.domain) + "</span>" +
+          "</button>" +
+          '<button type="button" class="glance-tile" data-jump-cyc="chapter">' +
+          '<span class="glance-label">This 52-day season (Day ' + cp.dayInPeriod + " of " + cp.lengthDays + ")</span>" +
+          '<span class="glance-card">' + esc(cp.planet) + " · " + formatCardHtml(cp.birth.code) + "</span>" +
+          '<span class="glance-meta">' + esc(cp.startLabel) + " to " + esc(cp.endLabel) + "</span>" +
+          "</button>";
+        glanceEl.querySelectorAll("[data-jump-cyc]").forEach(function (btn) {
+          btn.addEventListener("click", function () { switchCyclesTab(btn.getAttribute("data-jump-cyc")); });
+        });
+      }
+    }
+
     var pill = $("today-verdict-pill");
     pill.textContent = cf.verdict.label + " (" + cf.score + "/100)";
     pill.className = verdictPillClass(cf.verdict.id);
 
-    $("today-heading").textContent = isAnx
-      ? "Today (" + p.meta.targetDate + "), short read"
-      : "Card read for " + shortDateLabel(p.meta.targetDate);
+    $("today-heading").innerHTML = c.isJoker
+      ? esc("Today (" + shortDateLabel(p.meta.targetDate) + "): December 31 Joker")
+      : (isAnx
+          ? esc("Today (" + p.meta.targetDate + "), short read")
+          : "Today's Card: " + formatCardHtml(c.today.birth.code) + " " + esc(c.today.birth.name));
 
     var combinedBox = $("today-combined");
     combinedBox.className = isAnx ? "story-prose is-anxiety" : "story-prose";
@@ -493,15 +527,33 @@
     $("today-do").textContent = cf.grounded.doToday;
     $("today-watch").textContent = cf.grounded.watchFor;
 
-    $("today-engines-list").innerHTML = pl.engines.map(function (eng) {
-      return (
+    // 3 distinct, non-redundant Cardology zoom levels: Today -> This Week -> This 52-Day Season
+    if (c.isJoker) {
+      $("today-engines-list").innerHTML = '<div class="empty-note">December 31 sits outside the standard 52-card spread as the Joker.</div>';
+    } else {
+      var td = c.today.birth;
+      var tdR = c.today.ruling;
+      var wk2 = c.currentWeek;
+      var cp2 = c.currentPeriod;
+      var layersHtml = [
         '<div class="engine-item">' +
-        '<div class="engine-head"><div class="engine-title-group"><span class="engine-name">' + esc(eng.name) + '</span><span class="engine-role">' + esc(eng.role) + "</span></div>" +
-        '<span class="' + polarityPillClass(eng.polarity) + '">' + esc(eng.signal) + " · " + eng.score + "/100</span></div>" +
-        '<div class="engine-sub">' + renderSuits(eng.headline) + "</div>" +
-        '<p class="engine-copy">' + renderSuits(isAnx ? eng.anxiety : eng.grounded) + "</p></div>"
-      );
-    }).join("");
+          '<div class="engine-head"><div class="engine-title-group"><span class="engine-name">Today: ' + formatCardHtml(td.code) + " " + esc(td.name) + '</span><span class="engine-role">' + esc(shortDateLabel(p.meta.targetDate)) + "</span></div>" +
+          '<span class="pill pill-lean">Daily card</span></div>' +
+          '<div class="engine-sub">' + esc(td.title || "Immediate daily focus") + (tdR ? " · Ruling stream: " + formatCardHtml(tdR.code) + " " + esc(tdR.name) : "") + "</div>" +
+          '<p class="engine-copy">' + renderSuits(isAnx ? (td.note && td.note.shadow) || td.watchFor || "" : ((td.note && td.note.light) || td.sweetSpot || "") + (td.note && td.note.shadow ? " Watch out for: " + td.note.shadow : "")) + "</p></div>",
+        '<div class="engine-item">' +
+          '<div class="engine-head"><div class="engine-title-group"><span class="engine-name">This Week: ' + formatCardHtml(wk2.birth.code) + " " + esc(wk2.birth.name) + '</span><span class="engine-role">' + esc(wk2.startLabel) + " to " + esc(wk2.endLabel) + "</span></div>" +
+          '<span class="pill pill-lean">' + esc(wk2.planet) + " week</span></div>" +
+          '<div class="engine-sub">7-day theme: ' + esc(wk2.domain) + "</div>" +
+          '<p class="engine-copy">' + renderSuits(isAnx ? (wk2.birth.note && wk2.birth.note.shadow) || "" : ((wk2.birth.note && wk2.birth.note.light) || wk2.birth.sweetSpot || "") + (wk2.birth.note && wk2.birth.note.dare ? " Try this: " + wk2.birth.note.dare : "")) + "</p></div>",
+        '<div class="engine-item">' +
+          '<div class="engine-head"><div class="engine-title-group"><span class="engine-name">52-Day Season: ' + esc(cp2.planet) + " " + formatCardHtml(cp2.birth.code) + " " + esc(cp2.birth.name) + '</span><span class="engine-role">Day ' + cp2.dayInPeriod + " of " + cp2.lengthDays + " · " + esc(cp2.startLabel) + " to " + esc(cp2.endLabel) + "</span></div>" +
+          '<span class="pill pill-green">Active season</span></div>' +
+          '<div class="engine-sub">' + esc((cp2.reading && cp2.reading.title) || cp2.domain) + "</div>" +
+          '<p class="engine-copy">' + renderSuits(isAnx ? (cp2.reading && cp2.reading.shadowWatch) || "" : (cp2.reading && cp2.reading.omenLine) || cp2.frame || "") + "</p></div>",
+      ].join("");
+      $("today-engines-list").innerHTML = layersHtml;
+    }
 
     // 52-day chapters
     var picker = $("chapter-picker");
@@ -512,7 +564,8 @@
     } else {
       var activeIdx = state.selectedPeriodIdx != null ? state.selectedPeriodIdx : 0;
       picker.innerHTML = rn.yearPeriods.map(function (per) {
-        return '<button type="button" class="chapter-pill' + (per.index === activeIdx ? " is-active" : "") + '" data-period-idx="' + per.index + '">' + esc(per.planet) + " " + formatCardHtml(per.cardCode) + "</button>";
+        var isNow = per.state === "current";
+        return '<button type="button" class="chapter-pill' + (per.index === activeIdx ? " is-active" : "") + (isNow ? " is-now" : "") + '" data-period-idx="' + per.index + '">' + esc(per.planet) + " " + formatCardHtml(per.cardCode) + (isNow ? " · Now" : "") + "</button>";
       }).join("");
       picker.querySelectorAll("[data-period-idx]").forEach(function (btn) {
         btn.addEventListener("click", function () {
@@ -522,9 +575,12 @@
       });
 
       var chosen = rn.yearPeriods[activeIdx] || rn.yearPeriods[0];
+      var stateLabel = chosen.state === "current"
+        ? "Active right now (Day " + c.currentPeriod.dayInPeriod + " of " + c.currentPeriod.lengthDays + ")"
+        : (chosen.state === "past" ? "Completed earlier this birthday year" : "Upcoming later this birthday year");
       essayBox.innerHTML =
         '<h2 class="story-title">' + formatCardHtml(chosen.cardCode) + " " + esc(chosen.cardName) + ": " + esc(chosen.title) + "</h2>" +
-        '<p class="story-meta">' + esc(chosen.plainPlanet) + " · " + esc(chosen.startLabel) + " to " + esc(chosen.endLabel) + (chosen.state === "current" ? " (Active right now)" : "") + "</p>" +
+        '<p class="story-meta">' + esc(chosen.plainPlanet) + " · " + esc(chosen.startLabel) + " to " + esc(chosen.endLabel) + " · " + esc(stateLabel) + "</p>" +
         (chosen.omenLine ? '<p class="story-omen">' + renderSuits(chosen.omenLine) + "</p>" : "") +
         '<div class="story-prose">' + renderParagraphs(chosen.longReading) + "</div>" +
         '<div class="two-notes">' +
@@ -596,15 +652,23 @@
       );
     }).join("");
 
+    var paceLabel = m.avgScore >= 72 ? "Strong momentum" : (m.avgScore >= 58 ? "Steady and workable" : "Slower, review-focused");
+    var periodSummary = (m.periodsInMonth || []).map(function (p) { return p.planet + " (" + p.cardCode + ")"; }).join(" → ") || "Steady calendar";
+    var topDatesSummary = (m.bestDays || []).slice(0, 2).map(function (d) { return shortDateLabel(d.date); }).join(", ") || "Steady throughout";
+
     box.innerHTML =
-      '<h2 class="story-title">' + esc(m.monthLabel) + " reading</h2>" +
-      '<p class="story-meta">Average monthly pace: ' + m.avgScore + "/100 · " + (m.periodsInMonth.map(function (p) { return p.planet + " (" + p.cardCode + ")"; }).join(" into ") || "Steady calendar") + "</p>" +
+      '<h2 class="story-title">' + esc(m.monthLabel) + " overview</h2>" +
+      '<div class="month-summary-grid">' +
+      '<div class="note-box"><div class="note-label">Active 52-day season</div><p class="note-copy">' + renderSuits(periodSummary) + "</p></div>" +
+      '<div class="note-box"><div class="note-label">Strongest days to act</div><p class="note-copy">' + esc(topDatesSummary) + "</p></div>" +
+      '<div class="note-box"><div class="note-label">Overall month pace</div><p class="note-copy">' + esc(paceLabel) + " (" + m.avgScore + "/100)</p></div>" +
+      "</div>" +
       '<div class="story-prose' + (isAnx ? " is-anxiety" : "") + '">' + (isAnx ? renderSuits(m.anxietySummary) : renderParagraphs(m.overviewParagraphs)) + "</div>" +
       (moonsHtml ? '<div class="two-notes">' + moonsHtml + "</div>" : "") +
       '<div class="note-box" style="margin-top:16px"><div class="note-label">Monthly reflection question</div><p class="note-copy">' + renderSuits(m.monthlyPrompt) + "</p></div>" +
       '<div style="margin-top:14px"><button type="button" class="btn btn-secondary btn-sm" id="btn-ask-month">Ask companion about ' + esc(m.monthLabel) + "</button></div>" +
-      '<div class="divider-block"><h3 class="block-heading">Weekly rhythm inside ' + esc(m.monthLabel) + '</h3><div class="engine-stack">' + (weeksHtml || '<div class="empty-note">Weekly card stream applies to standard calendar birth cards.</div>') + "</div></div>" +
-      '<div class="divider-block"><h3 class="block-heading">Strongest open days in ' + esc(m.monthLabel) + '</h3><div class="calm-date-list">' + bestHtml + "</div></div>";
+      '<div class="divider-block"><h3 class="block-heading">Week-by-week cards in ' + esc(m.monthLabel) + '</h3><p class="story-meta">Each 7-day stretch brings a fresh focus card inside your active 52-day season.</p><div class="engine-stack">' + (weeksHtml || '<div class="empty-note">Weekly card stream applies to standard calendar birth cards.</div>') + "</div></div>" +
+      '<div class="divider-block"><h3 class="block-heading">Strongest open days in ' + esc(m.monthLabel) + '</h3><p class="story-meta">Best dates for key decisions, launches, or important conversations.</p><div class="calm-date-list">' + bestHtml + "</div></div>";
 
     $("btn-ask-month").addEventListener("click", function () {
       askFromAnywhere("Give me practical advice for " + m.monthLabel + " based on my monthly reading, active 52-day periods, and best days.");

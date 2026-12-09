@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/app.css?v=20261209c" />
+  <link rel="stylesheet" href="/app.css?v=20261209d" />
 </head>
 <body>
   <div id="boot" class="boot">Loading your blueprint...</div>
@@ -184,10 +184,12 @@
         <div class="section-head">
           <div>
             <h1 id="cyc-h1" class="page-title">Monthly Readings &amp; Life Cycles</h1>
-            <p class="page-sub">Ongoing discovery across today, any calendar month, your 52-day chapters, and any age of your life.</p>
+            <p class="page-sub">Cardology zooms in from your birthday year to seven 52-day seasons, weekly themes, and today's card.</p>
           </div>
           <a id="btn-export-ics" class="btn btn-primary btn-sm" href="#" download>Add today to Calendar</a>
         </div>
+
+        <div id="cycles-glance" class="cycle-glance" aria-label="Your active timing right now"></div>
 
         <div class="subtabs" role="tablist" aria-label="Cycle views">
           <button type="button" class="subtab is-active" role="tab" data-cyc-tab="today" data-label="Today" aria-selected="true">Today</button>
@@ -200,7 +202,7 @@
         <div id="cyc-pane-today" class="cyc-pane">
           <article class="card story-card">
             <div class="inline-goal-bar">
-              <label class="inline-label" for="inp-intent">Focus for today</label>
+              <label class="inline-label" for="inp-intent">Check today's cards for</label>
               <select id="inp-intent" class="compact-select">
                 <option value="general" selected>General life and clarity</option>
                 <option value="money">Money, pricing, and business</option>
@@ -215,7 +217,7 @@
               <span id="today-verdict-pill" class="pill pill-lean">--</span>
             </div>
 
-            <h2 id="today-heading" class="story-title">Card read for today</h2>
+            <h2 id="today-heading" class="story-title">Today's card</h2>
             <div id="today-combined" class="story-prose"></div>
 
             <div class="two-notes">
@@ -230,7 +232,8 @@
             </div>
 
             <div class="divider-block">
-              <h3 class="block-heading">Your active card layers today</h3>
+              <h3 class="block-heading">How today's three timing layers stack</h3>
+              <p class="story-meta">From zoomed in (today) to zoomed out (your current 52-day season).</p>
               <div id="today-engines-list" class="engine-stack"></div>
             </div>
           </article>
@@ -238,6 +241,7 @@
 
         <div id="cyc-pane-month" class="cyc-pane" hidden>
           <article class="card story-card">
+            <p class="story-meta" style="margin-bottom:12px">Pick any calendar month to see which 52-day season you are in, your week-by-week cards, and your strongest dates to act.</p>
             <div class="inline-goal-bar">
               <label class="inline-label" for="inp-month">Choose month</label>
               <input id="inp-month" type="month" class="compact-input" />
@@ -250,6 +254,7 @@
 
         <div id="cyc-pane-chapter" class="cyc-pane" hidden>
           <article class="card story-card">
+            <p class="story-meta" style="margin-bottom:12px">Your birthday year divides into seven 52-day chapters, starting with Mercury on your birthday. Tap any chapter below to read its dates and focus.</p>
             <div id="chapter-picker" class="chapter-strip" aria-label="Choose a 52-day period"></div>
             <div id="chapter-essay"></div>
           </article>
@@ -257,6 +262,7 @@
 
         <div id="cyc-pane-eras" class="cyc-pane" hidden>
           <article class="card story-card">
+            <p class="story-meta" style="margin-bottom:12px">Every birthday rotates your entire card spread for that year of life. Pick your current age or jump to any past or future age (0 to 89).</p>
             <div class="inline-goal-bar">
               <label class="inline-label" for="inp-era-age">Explore any age of life</label>
               <input id="inp-era-age" type="number" min="0" max="89" value="35" class="age-input num" />
@@ -269,6 +275,7 @@
 
         <div id="cyc-pane-dates" class="cyc-pane" hidden>
           <article class="card story-card">
+            <p class="story-meta" style="margin-bottom:14px">Scan upcoming dates to find when your daily card and 52-day chapter line up best for what you are planning.</p>
             <div class="dates-filter-row">
               <label class="field">
                 <span class="field-label">What are you planning?</span>
@@ -479,7 +486,7 @@
     <div id="sheet" class="sheet" role="dialog" aria-modal="true"></div>
   </div>
 
-  <script src="/engine.js?v=20261209c"></script>
-  <script src="/app.js?v=20261209c"></script>
+  <script src="/engine.js?v=20261209d"></script>
+  <script src="/app.js?v=20261209d"></script>
 </body>
 </html>

@@ -837,11 +837,69 @@ html, body {
 .chapter-pill:hover,
 .suit-pill:hover { background: var(--raised); }
 
+.chapter-pill.is-now:not(.is-active) {
+  border-color: var(--accent);
+}
+
 .chapter-pill.is-active,
 .suit-pill.is-active {
   background: var(--primary);
   color: #ffffff;
   border-color: var(--primary);
+}
+
+/* Monthly & Cycles at-a-glance 3-tier strip (Day -> Week -> 52-Day Season) */
+.cycle-glance {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.glance-tile {
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 13px 15px;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.glance-tile:hover {
+  background: var(--raised);
+  border-color: var(--control);
+}
+
+.glance-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.glance-card {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.25;
+}
+
+.glance-meta {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.month-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 18px;
 }
 
 .chapter-pill.is-active .suit-red,
@@ -1863,6 +1921,8 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
   .form-grid-3,
   .form-grid-4,
   .dates-filter-row,
+  .cycle-glance,
+  .month-summary-grid,
   .two-notes,
   .three-notes { grid-template-columns: 1fr; }
   .sept-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
