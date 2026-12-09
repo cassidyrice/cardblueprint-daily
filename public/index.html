@@ -76,7 +76,7 @@
       <p id="authMsg" class="small-msg" role="alert"></p>
 
       <div id="authPrice" class="auth-price">
-        <strong>Includes 2 sample questions</strong> with your personal AI companion, plus your Birth Card summary, today's card, and the interactive 52-card spread. Full companion access (all 4 blueprint chapters, monthly readings, life eras, whole-family &amp; child playbook, journal, and daily AI guide) is <strong>$20 a month</strong>, cancel anytime.
+        <strong>Try 2 free AI companion questions</strong> right away, backed by your live Cardology &amp; 1&ndash;9 Numerology blueprint. Full daily AI companion access (up to 40 questions/day, all blueprint chapters, monthly readings, life eras, family playbook &amp; journal) is <strong>$20 a month</strong>, cancel anytime.
       </div>
 
       <button id="authSwap" type="button" class="btn btn-secondary auth-swap">I already have an account</button>
@@ -89,7 +89,7 @@
   <div id="app" hidden>
     <header class="topbar" role="banner">
       <div class="shell topbar-inner">
-        <a href="#blueprint" class="brand" data-nav="blueprint" aria-label="Card Blueprints Personal Companion">
+        <a href="#ask" class="brand" data-nav="ask" aria-label="Card Blueprints Personal Companion">
           <svg class="brand-mark" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
             <path d="M10 1.5L17.5 10L10 18.5L2.5 10L10 1.5Z" fill="#B30D29" />
             <path d="M10 1.5L13.5 10L10 18.5L6.5 10L10 1.5Z" fill="#FFFFFF" fill-opacity="0.24" />
@@ -98,11 +98,11 @@
         </a>
 
         <nav class="main-nav" aria-label="Main sections">
-          <button type="button" class="nav-link is-active" data-view="blueprint">Blueprint</button>
+          <button type="button" class="nav-link is-active" data-view="ask">Ask AI</button>
+          <button type="button" class="nav-link" data-view="blueprint">Blueprint</button>
           <button type="button" class="nav-link" data-view="cycles">Monthly &amp; Cycles</button>
           <button type="button" class="nav-link" data-view="family">My Family <span id="badge" class="nav-badge" hidden>0</span></button>
           <button type="button" class="nav-link" data-view="guide">How It Works</button>
-          <button type="button" class="nav-link" data-view="ask">Ask &amp; Journal</button>
         </nav>
 
         <div class="topbar-right">
@@ -155,7 +155,7 @@
       </form>
 
       <!-- ==================== TAB 1: YOUR BLUEPRINT ==================== -->
-      <section id="view-blueprint" class="view is-active" aria-labelledby="bp-h1">
+      <section id="view-blueprint" class="view" aria-labelledby="bp-h1" hidden>
         <div class="section-head">
           <div>
             <h1 id="bp-h1" class="page-title">Your Personal Blueprint</h1>
@@ -428,12 +428,12 @@
         </article>
       </section>
 
-      <!-- ==================== TAB 5: ASK COMPANION & DISCOVERY JOURNAL ==================== -->
-      <section id="view-ask" class="view" aria-labelledby="ask-h1" hidden>
+      <!-- ==================== PRIMARY TAB: ASK AI COMPANION & DISCOVERY JOURNAL ==================== -->
+      <section id="view-ask" class="view is-active" aria-labelledby="ask-h1">
         <div class="section-head">
           <div>
-            <h1 id="ask-h1" class="page-title">Ask &amp; Journal</h1>
-            <p class="page-sub">Ask your personal AI companion anything about your cards, cycles, or family, and save reflections along the way.</p>
+            <h1 id="ask-h1" class="page-title">Ask Your AI Companion</h1>
+            <p class="page-sub">Your personal Cardology &amp; Numerology AI — ask anything about today, timing, money, decisions, or family.</p>
           </div>
         </div>
 

@@ -1147,6 +1147,183 @@ html, body {
   color: var(--muted);
 }
 
+/* Free-tier black terminal box with blinking cursor & 2 ready-to-use questions */
+.ai-terminal {
+  background: #0e0e10;
+  color: #f3f4f6;
+  border: 1px solid #26272c;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  margin-bottom: 12px;
+  font-family: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+}
+
+.term-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #16171b;
+  border-bottom: 1px solid #26272c;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.term-bar-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #a1a4ad;
+}
+
+.term-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(179, 13, 41, 0.7);
+  flex-shrink: 0;
+}
+
+.term-quota {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: var(--radius-chip);
+  background: rgba(179, 13, 41, 0.18);
+  border: 1px solid rgba(179, 13, 41, 0.5);
+  color: #ffccd4;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.term-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.term-meta-line {
+  font-size: 12px;
+  color: #9ca0aa;
+  line-height: 1.45;
+}
+
+.term-meta-line strong {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.term-prompt-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  background: #16171b;
+  border: 1px solid #2c2e35;
+  border-radius: var(--radius-control);
+  font-size: 13px;
+  color: #e5e7eb;
+  cursor: text;
+}
+
+.term-caret {
+  color: var(--accent);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.term-cursor {
+  display: inline-block;
+  width: 8px;
+  height: 15px;
+  background: #ffffff;
+  vertical-align: middle;
+  margin-left: 2px;
+  animation: cb-cursor-blink 1s steps(1, end) infinite;
+}
+
+@keyframes cb-cursor-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.term-prompts-label {
+  font-size: 11px;
+  color: #8b8f99;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-top: 2px;
+}
+
+.term-prompts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.term-cmd {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  min-height: 44px;
+  background: #16171b;
+  border: 1px solid #2f3138;
+  border-radius: var(--radius-control);
+  color: #f3f4f6;
+  font: 500 13px/1.45 ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.term-cmd:hover {
+  background: #1f2026;
+  border-color: var(--accent);
+}
+
+.term-cmd-idx {
+  color: var(--accent);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.term-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid #222328;
+  font-size: 12px;
+  color: #9ca0aa;
+}
+
+.term-upgrade-link {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
+  color: #ffccd4;
+  font: 600 12px/1 var(--font-sans);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.term-upgrade-link:hover { color: #ffffff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .term-cursor { animation: none; }
+}
+
 .trial-banner {
   width: 100%;
   text-align: left;

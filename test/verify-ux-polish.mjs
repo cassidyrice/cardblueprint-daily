@@ -84,12 +84,17 @@ async function runViewportSuite(label, viewport, isMobile) {
   assert.equal(await pg.locator("#authGo .btn-spinner").count(), 1, `[${label}] spinner element present`);
   // Try double-submit
   await pg.click("#authGo", { force: true }).catch(() => {});
-  await pg.waitForSelector("#view-blueprint.is-active #bp-chapter-content h2", { timeout: 10000 });
+  await pg.waitForSelector("#view-ask.is-active .ai-terminal", { timeout: 10000 });
   assert.equal(signupRequests, 1, `[${label}] prevented double-submit on signup`);
+
+  // Verify black terminal box with blinking cursor & 2 ready-to-use questions
+  assert.equal(await pg.locator(".ai-terminal .term-cursor").count(), 1, `[${label}] blinking cursor present in terminal`);
+  assert.equal(await pg.locator(".ai-terminal .term-cmd").count(), 2, `[${label}] 2 ready-to-use suggested questions in terminal`);
+  assert.match(await pg.innerText(".ai-terminal .term-quota"), /2 free questions left/i, `[${label}] terminal shows 2 free questions left`);
 
   // Check zero horizontal overflow at this viewport
   const overAuth = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  assert.ok(overAuth <= 0, `[${label}] 0 horizontal overflow on Blueprint (got ${overAuth})`);
+  assert.ok(overAuth <= 0, `[${label}] 0 horizontal overflow on Ask AI (got ${overAuth})`);
 
   // --- #5: Birth details panel default collapsed + auto-collapse on tab switch + save ---
   assert.equal(await pg.isVisible("#profile-drawer"), false, `[${label}] birth details default collapsed`);
@@ -220,7 +225,7 @@ async function runViewportSuite(label, viewport, isMobile) {
   await pg.waitForTimeout(80);
   assert.equal(await pg.isDisabled("#authGo"), true, `[${label}] Sign in button disabled immediately`);
   assert.match(await pg.innerText("#authGo"), /Signing in/i, `[${label}] Sign in spinner text shown`);
-  await pg.waitForSelector("#view-blueprint.is-active", { timeout: 10000 });
+  await pg.waitForSelector("#view-ask.is-active", { timeout: 10000 });
 
   assert.deepEqual(errs, [], `[${label}] 0 console/page errors`);
   await cx.close();

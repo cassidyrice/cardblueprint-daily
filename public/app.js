@@ -16,7 +16,7 @@
   var ppl = { people: [], alerts: [], errors: [] };
 
   var state = {
-    view: "blueprint",
+    view: "ask",
     bpTab: "personality",
     cycTab: "today",
     famTab: "household",
@@ -1210,30 +1210,61 @@
     syncComposer();
     var a = brainState.app, t = a.day.today.birth.card, p = a.year.current;
     if (!todaysMessages().length) {
-      var hello = document.createElement("div");
-      hello.className = "hello";
-      hello.innerHTML = "<h2>Today is a " + formatCardHtml(t.code) + " " + esc(t.name) + " day.</h2><p>You're in your " + esc(p.planet) + " period (" + formatCardHtml(p.birth.card.code) + ") until " + esc(p.endLabel) + ". Ask me anything about your blueprint, timing, money, or family.</p>";
-      if (!me.subscribed && freeLeft() > 0) hello.appendChild(makeTrialBanner());
-      if (canAsk()) {
-        var ideas = document.createElement("div");
-        ideas.className = "ideas";
-        [
-          "What should I focus on today across Cardology and Numerology?",
-          "What should I watch out for this week?",
-          "Is this a good season to push on money and business?",
-          "How should I handle a key family conversation today?",
-          "What are my strongest open days coming up this month?",
-        ].forEach(function (q) {
-          var b = document.createElement("button");
-          b.type = "button";
-          b.className = "idea";
-          b.textContent = q;
-          b.addEventListener("click", function () { ask(q); });
-          ideas.appendChild(b);
+      if (!me.subscribed && freeLeft() > 0) {
+        var left = freeLeft();
+        var term = document.createElement("div");
+        term.className = "ai-terminal hello";
+        var q1 = "What is my biggest leverage point today across my " + t.name + " card and 1-9 number rhythm?";
+        var q2 = "Where am I most likely to trip myself up in this " + p.planet + " chapter, and how do I play it clean?";
+        term.innerHTML =
+          '<div class="term-bar">' +
+          '<span class="term-bar-left"><span class="term-dot" aria-hidden="true"></span><span>cardblueprints // ai companion</span></span>' +
+          '<span class="term-quota">' + left + " free " + (left === 1 ? "question" : "questions") + " left</span>" +
+          "</div>" +
+          '<div class="term-body">' +
+          '<div class="term-meta-line">TODAY: <strong>' + esc(t.code + " " + t.name) + "</strong> · CHAPTER: <strong>" + esc(p.planet + " (" + p.birth.card.code + ")") + "</strong> until " + esc(p.endLabel) + "</div>" +
+          '<div class="term-prompt-line" id="termPromptLine" role="button" tabindex="0"><span class="term-caret">&gt;</span><span>ask your blueprint anything</span><span class="term-cursor" aria-hidden="true"></span></div>' +
+          '<div class="term-prompts-label">2 ready-to-use questions (tap to run)</div>' +
+          '<div class="term-prompts">' +
+          '<button type="button" class="term-cmd idea" data-q="' + esc(q1) + '"><span class="term-cmd-idx">[01]</span><span>' + esc(q1) + "</span></button>" +
+          '<button type="button" class="term-cmd idea" data-q="' + esc(q2) + '"><span class="term-cmd-idx">[02]</span><span>' + esc(q2) + "</span></button>" +
+          "</div>" +
+          '<div class="term-foot"><span>Full AI companion: up to ' + me.billing.dailyLimit + " questions/day · " + esc(me.billing.price) + '</span><button type="button" class="term-upgrade-link js-open-paywall">View membership</button></div>' +
+          "</div>";
+        term.querySelectorAll(".term-cmd").forEach(function (b) {
+          b.addEventListener("click", function () { ask(b.getAttribute("data-q")); });
         });
-        hello.appendChild(ideas);
+        var promptLine = term.querySelector("#termPromptLine");
+        if (promptLine) {
+          promptLine.addEventListener("click", function () { try { $("input").focus(); } catch (_e) {} });
+        }
+        wireGateButtons(term);
+        log.appendChild(term);
+      } else {
+        var hello = document.createElement("div");
+        hello.className = "hello";
+        hello.innerHTML = "<h2>Today is a " + formatCardHtml(t.code) + " " + esc(t.name) + " day.</h2><p>You're in your " + esc(p.planet) + " period (" + formatCardHtml(p.birth.card.code) + ") until " + esc(p.endLabel) + ". Ask me anything about your blueprint, timing, money, or family.</p>";
+        if (canAsk()) {
+          var ideas = document.createElement("div");
+          ideas.className = "ideas";
+          [
+            "What should I focus on today across Cardology and Numerology?",
+            "What should I watch out for this week?",
+            "Is this a good season to push on money and business?",
+            "How should I handle a key family conversation today?",
+            "What are my strongest open days coming up this month?",
+          ].forEach(function (q) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "idea";
+            b.textContent = q;
+            b.addEventListener("click", function () { ask(q); });
+            ideas.appendChild(b);
+          });
+          hello.appendChild(ideas);
+        }
+        log.appendChild(hello);
       }
-      log.appendChild(hello);
     }
     var last = null;
     history.forEach(function (m) {
@@ -1478,19 +1509,19 @@
     var sh = $("sheet");
     sh.dataset.kind = "paywall";
     var usedUp = !me.subscribed && freeTotal() > 0 && freeLeft() === 0;
-    var heading = usedUp ? "Keep asking your cards" : "Full Card Blueprints Companion";
+    var heading = usedUp ? "Keep asking your AI companion" : "Your Daily AI Companion";
     var lead = usedUp
-      ? "You've used your " + (freeTotal() === 1 ? "free question" : freeTotal() + " free questions") + ". Subscribe to keep asking across your Cardology & Numerology blueprint, monthly forecasts, and family."
-      : "Your calm personal companion combining Cardology and our 1–9 repeating Numerology rhythm with daily AI guidance.";
+      ? "You've used your " + (freeTotal() === 1 ? "free question" : freeTotal() + " free questions") + ". Subscribe for unlimited daily access (up to " + me.billing.dailyLimit + " questions/day) to your personal Cardology & Numerology AI."
+      : "An always-on AI companion built around your live Cardology blueprint and our 1–9 repeating Numerology rhythm, plus full chapters, monthly forecasts, and family guides.";
     sh.innerHTML =
       '<div class="sheet-meta">Membership</div><h2>' + esc(heading) + "</h2>" +
       '<p class="sub">' + esc(lead) + "</p>" +
       '<div class="price-box"><b></b><span></span></div>' +
       '<ul class="perks">' +
+      "<li><strong>Daily AI companion</strong> (up to " + me.billing.dailyLimit + " questions/day) wired directly to your live cards, 52-day chapters, and 1–9 number rhythm</li>" +
       "<li>All 4 personal blueprint chapters (Personality, Money &amp; Business, Purpose &amp; Karma, Cardology + Numerology)</li>" +
       "<li>Ongoing Monthly Readings, Life Eras for any age (0 to 89), and 30/60/90-day date scanner</li>" +
-      "<li>Whole-household Family Hub and dedicated Child Support Playbook</li>" +
-      "<li>Synced Discovery Journal and up to " + me.billing.dailyLimit + " daily AI companion questions</li>" +
+      "<li>Whole-household Family Hub, Child Support Playbook, and synced Discovery Journal</li>" +
       "<li>Cancel anytime</li></ul>" +
       '<p class="small-msg err" id="pwMsg"></p>' +
       '<div class="sheet-row"><button type="button" class="btn btn-secondary" id="pwClose">Not now</button><a class="btn btn-accent" id="pwGo" rel="noopener">Subscribe</a></div>' +
@@ -1921,7 +1952,7 @@
     $("boot").hidden = true;
     $("auth").hidden = true;
     $("app").hidden = false;
-    switchView("blueprint");
+    switchView("ask");
 
     try {
       refreshDay();
@@ -1986,9 +2017,9 @@
     document.querySelectorAll("[data-view]").forEach(function (btn) {
       btn.addEventListener("click", function () { switchView(btn.getAttribute("data-view")); });
     });
-    document.querySelector("[data-nav='blueprint']").addEventListener("click", function (e) {
+    document.querySelector("[data-nav='ask']").addEventListener("click", function (e) {
       e.preventDefault();
-      switchView("blueprint");
+      switchView("ask");
     });
 
     document.querySelectorAll("[data-voice]").forEach(function (btn) {
