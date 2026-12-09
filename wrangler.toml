@@ -6,7 +6,7 @@ compatibility_date = "2025-09-01"
 # (cardblueprints.com must be a zone in this Cloudflare account).
 routes = [{ pattern = "app.cardblueprints.com", custom_domain = true }]
 workers_dev = true
-preview_urls = false
+preview_urls = true
 
 # Static app (public/) is served first; anything under /api/ runs the Worker.
 [assets]
