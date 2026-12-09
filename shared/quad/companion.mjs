@@ -146,28 +146,20 @@ export function buildPersonalCompanion(quadProfile) {
       cleanWarm(
         `Being born on December 31 places you on the Joker, the one card outside the fixed 52-card solar grid. Rather than locking into one predictable role, you learn by stepping into different hats and adapting quickly to whoever is in front of you.`
       ),
-      cleanWarm(
-        `Run separately through our Numerology lens (our subjective interpretation of the repeating 1 to 9 progression, where 10 returns to 1 and the cycle repeats), your Life Path ${n.lifePath.label} (${n.lifePath.meaning.archetype}) gives your everyday pacing its edge: ${n.lifePath.meaning.sweet_spot}`
-      ),
     ];
-    personalityAnxiety = cleanAnxiety(
-      `joker birthday. life path ${n.lifePath.label}.\n\n${n.lifePath.meaning.anxiety_line}`
-    );
+    personalityAnxiety = cleanAnxiety(`joker birthday. outside the 52-card grid. pick your own lane.`);
     moneyParagraphs = [
       cleanWarm(
         `Because the Joker thrives on range, money works best when you package your adaptability into a repeatable offer instead of reinventing your business every month.`
       ),
-      cleanWarm(
-        `In our Numerology interpretation (following the 1 to 9 repeating rhythm), Life Path ${n.lifePath.label} paired with Birth Day ${n.birthDayRaw} shapes how you earn and negotiate. Watch for ${n.lifePath.meaning.watch_for.toLowerCase()}`
-      ),
     ];
-    moneyAnxiety = cleanAnxiety(`life path ${n.lifePath.label}. birth day ${n.birthDayRaw}.\n\n${n.lifePath.meaning.anxiety_line}`);
+    moneyAnxiety = cleanAnxiety(`joker money pattern. pick one offer and let it compound.`);
     purposeParagraphs = [
       cleanWarm(
-        `Right now you are inside your ${n.currentPinnacle.title} (${n.currentPinnacle.ageRangeLabel}), working with Pinnacle ${n.currentPinnacle.pinnacle.value} and Challenge ${n.currentPinnacle.challenge}. Growth comes from choosing one clear craft and staying with it past the novelty stage.`
+        `Sitting outside the 52-card spread gives you unusual freedom. Growth comes from choosing one clear craft and staying with it past the novelty stage.`
       ),
     ];
-    purposeAnxiety = cleanAnxiety(`pinnacle ${n.currentPinnacle.pinnacle.value}, challenge ${n.currentPinnacle.challenge}. stay in the room after the fun part ends.`);
+    purposeAnxiety = cleanAnxiety(`joker path. stay in the room after the fun part ends.`);
   } else {
     const bc = c.birthCard;
     const rc = c.primaryRuling;
@@ -177,47 +169,40 @@ export function buildPersonalCompanion(quadProfile) {
 
     personalityParagraphs = [
       cleanWarm(
-        `In Cardology (run on its own fixed 52-card process), your Birth Card is the ${bc.name} (${bc.code}), anchored in the ${bc.suitMeta?.name || "core"} suit (${bc.suitMeta?.domain.toLowerCase() || "life patterns"}). ${bc.coreIdentity || ""} ${bc.inTheLight ? bc.inTheLight : ""}`
+        `Your Birth Card is the ${bc.name} (${bc.code}), anchored in the ${bc.suitMeta?.name || "core"} suit (${bc.suitMeta?.domain.toLowerCase() || "life patterns"}). ${bc.coreIdentity || ""} ${bc.inTheLight ? bc.inTheLight : ""}`
       ),
       cleanWarm(
         `${rc ? `Your Planetary Ruling Card is the ${rc.name} (${rc.code}), which acts as your second gear in how people experience you day to day. ${rc.coreIdentity || ""} ` : ""}${giftsSentence}`
       ),
       cleanWarm(
-        `Run separately through our Numerology lens (our subjective interpretation of individual numbers, grounded in the repeating 1 to 9 progression where 10 returns to 1 and the 1 to 9 rhythm repeats), your Life Path ${n.lifePath.label} (${n.lifePath.meaning.archetype}) adds nuance to how your inner wiring moves: ${n.lifePath.meaning.sweet_spot.charAt(0).toLowerCase() + n.lifePath.meaning.sweet_spot.slice(1)} Combining both lenses shows what drives you underneath the surface, not just what you do on autopilot.`
+        `Across your 7-planet Life Spread, your strongest suit focus leans toward ${c.lifeSpread.dominantSuit ? `${c.lifeSpread.dominantSuit.name} (${c.lifeSpread.dominantSuit.domain.toLowerCase()})` : "balanced craft"}. ${bc.sweetSpot ? `At your best: ${bc.sweetSpot}` : ""}`
       ),
     ];
 
     personalityAnxiety = cleanAnxiety(
-      `${bc.code} birth card${rc ? ` with ${rc.code} ruling` : ""}. life path ${n.lifePath.label}.\n\n${bc.watchFor || bc.shadow || "stop rehearsing and make one clean call."}\n\n${n.lifePath.meaning.anxiety_line}`
+      `${bc.code} birth card${rc ? ` with ${rc.code} ruling` : ""}.\n\n${bc.watchFor || bc.shadow || "stop rehearsing and make one clean call."}`
     );
 
     // ==================== 2. MONEY, BUSINESS & WORK POTENTIAL ====================
-    const bDayNote = n.birthDaySignature
-      ? `In our Numerology interpretation, your Birth Day (${n.birthDayRaw}) carries the ${n.birthDaySignature.label} rhythm: ${n.birthDaySignature.mechanic}`
-      : `In our Numerology interpretation (following the 1 to 9 repeating cycle), your Birth Day (${n.birthDayRaw}, reducing to ${n.birthday.value}) adds ${n.birthday.meaning.archetype.toLowerCase()} instincts to how you price and execute.`;
-
     moneyParagraphs = [
       cleanWarm(
-        `In Cardology, the ${bc.name} (${bc.code}) has a clear operating manual for work, money, and business. ${bc.work || bc.sweetSpot || ""} ${bc.lifeDirection ? bc.lifeDirection : ""}`
+        `In work, money, and business, the ${bc.name} (${bc.code}) has a clear operating manual. ${bc.work || bc.sweetSpot || ""} ${bc.lifeDirection ? bc.lifeDirection : ""}`
       ),
       cleanWarm(
-        `${rc && rc.work ? `Your Planetary Ruling Card (${rc.code}) shapes how people actually experience your work in the marketplace: ${rc.work} ` : ""}Pair that with Life Path ${n.lifePath.label} (${n.lifePath.meaning.archetype}): ${n.lifePath.meaning.sweet_spot}`
+        `${rc && rc.work ? `Your Planetary Ruling Card (${rc.code}) shapes how people actually experience your work in the marketplace: ${rc.work} ` : ""}${c.year.longRange ? `This birthday year, your Long Range card (${c.year.longRange.code} ${c.year.longRange.name}) sets the broader backdrop for how you build and earn.` : ""}`
       ),
       cleanWarm(
-        `${bDayNote} Watch the trap where money or status becomes defensive: ${bc.lens?.over || bc.cost || bc.shadow || n.lifePath.meaning.over}`
+        `Watch the trap where money or status becomes defensive: ${bc.lens?.over || bc.cost || bc.shadow || "pushing harder instead of pricing cleanly."}`
       ),
     ];
 
     moneyAnxiety = cleanAnxiety(
-      `${bc.code} money pattern + birth day ${n.birthDayRaw} + life path ${n.lifePath.label}.\n\nunderplayed: ${bc.lens?.under || n.lifePath.meaning.under}\n\noverplayed: ${bc.lens?.over || bc.cost || n.lifePath.meaning.over}`
+      `${bc.code} money pattern${rc ? ` + ${rc.code} ruling` : ""}.\n\nunderplayed: ${bc.lens?.under || "holding back on what your work is worth."}\n\noverplayed: ${bc.lens?.over || bc.cost || "forcing outcomes instead of setting clear terms."}`
     );
 
     // ==================== 3. LIFE PURPOSE, KARMA & GROWTH EDGES ====================
     const kg = c.karma.gift;
     const kc = c.karma.challenge;
-    const debtText = n.karmicDebts.length
-      ? ` In our Numerology reading, ${n.karmicDebts.map((d) => `${d.code} (${d.source}): ${d.mechanic}`).join(" ")}`
-      : "";
 
     purposeParagraphs = [
       cleanWarm(
@@ -227,12 +212,12 @@ export function buildPersonalCompanion(quadProfile) {
         `Under pressure, the shadow loop of the ${bc.name} sounds like this: ${bc.worldview ? `"${bc.worldview}" ` : ""}${bc.shadow || ""} The cost when that habit runs unchecked is clear: ${bc.cost || bc.watchFor || ""} Your growth edge is staying in the sweet spot: ${bc.sweetSpot || ""}`
       ),
       cleanWarm(
-        `Zooming out to your current chapter at age ${n.age} through our separate Numerology 1 to 9 progression, you are inside your ${n.currentPinnacle.title} (${n.currentPinnacle.ageRangeLabel}), carrying Pinnacle ${n.currentPinnacle.pinnacle.value} (${n.currentPinnacle.pinnacle.meaning.archetype}) with Challenge ${n.currentPinnacle.challenge}.${debtText} Combined with your cards, real progress comes from choosing depth over proving a point.`
+        `Zooming out to your current birthday year at age ${c.age}, your Long Range card (${c.year.longRange?.code || "-"}), Pluto card (${c.year.pluto?.code || "-"}), and Result card (${c.year.result?.code || "-"}) show what you are actively outgrowing and what pays off when you stay steady.`
       ),
     ];
 
     purposeAnxiety = cleanAnxiety(
-      `karma gift: ${kg?.code || "none"}. karma challenge: ${kc?.code || "none"}. pinnacle ${n.currentPinnacle.pinnacle.value} (${n.currentPinnacle.ageRangeLabel}).\n\n${bc.watchFor || bc.shadow || "stop solving the wrong problem faster."}`
+      `karma gift: ${kg?.code || "none"}. karma challenge: ${kc?.code || "none"}.\n\n${bc.watchFor || bc.shadow || "stop solving the wrong problem faster."}`
     );
   }
 
@@ -326,21 +311,21 @@ export function buildPersonalCompanion(quadProfile) {
     lifeSpreadMap,
     fourSystemsBridge: [
       {
-        name: "1. Cardology (Its Own Independent Process)",
+        name: "1. Your Birth Card & Planetary Ruling Card",
         plain: cleanWarm(
-          `Cardology is the master spine and runs completely on its own 52-card solar calendar math. It maps your fixed lifetime blueprint (Birth Card, Planetary Ruling Card, Karma cards, and 7-planet Life Spread) and then rotates your cards every birthday through seven exact 52-day planetary chapters, weekly cards, and daily cards.`
+          `Your birthday maps to a fixed Birth Card in the 52-card solar deck, paired with a Planetary Ruling Card pulled from your Life Spread. Together they describe your core temperament, natural strengths, and blind spots under pressure.`
         ),
       },
       {
-        name: "2. Numerology (Our Subjective 1–9 Repeating Rhythm)",
+        name: "2. Your Seven 52-Day Planetary Chapters",
         plain: cleanWarm(
-          `Numerology runs on its own separate number process, and we frame it transparently as Card Blueprints' own interpretation. Individual number meanings are subjective, but they follow a clear, repeating progression from 1 to 9, where 10 cycles back to 1 (1 to 9 repeating as a higher octave). Tracking your Life Path, birthday-anchored Personal Year, and daily cadence gives a clean rhythm for starting, building, refining, and closing loops.`
+          `Every birthday year divides into seven exact 52-day chapters (Mercury, Venus, Mars, Jupiter, Saturn, Uranus, and Neptune). Each chapter carries its own card, shifting what the season rewards and where friction shows up.`
         ),
       },
       {
-        name: "3. Combined for Nuanced Inner Insights",
+        name: "3. Weekly, Daily & Yearly Card Streams",
         plain: cleanWarm(
-          `We keep Cardology and Numerology separate in their calculations so neither system distorts the other, then read them side by side. When a 52-day card chapter and your 1 to 9 number rhythm agree, momentum is unmistakable; when they pull in different directions, the contrast reveals the exact inner tension to navigate.`
+          `Inside each 52-day chapter, your cards step down into weekly and daily cards, while five yearly anchor cards (Long Range, Pluto, Result, Environment, and Displacement) and your 7-year Long Range cycle map the bigger arc.`
         ),
       },
     ],
@@ -429,9 +414,6 @@ export function buildRelationshipCompanion(compareResult, quadA, quadB, role = "
       cleanWarm(
         `${nameB}'s Cardology blueprint is built around ${cB.isJoker ? "the Joker, giving them wide adaptability and strong curiosity across different environments" : `the ${cB.birthCard.name} (${cB.birthCard.code})${cB.primaryRuling ? ` with the ${cB.primaryRuling.name} (${cB.primaryRuling.code}) as their Planetary Ruling Card` : ""}. ${cB.birthCard.coreIdentity || ""}`}`
       ),
-      cleanWarm(
-        `In our separate Numerology 1 to 9 repeating-rhythm interpretation, ${nameB} carries Life Path ${nB.lifePath.label} (${nB.lifePath.meaning.archetype}), meaning their natural growth curve thrives when ${nB.lifePath.meaning.sweet_spot.charAt(0).toLowerCase() + nB.lifePath.meaning.sweet_spot.slice(1)}`
-      ),
     ];
 
     const emotionalNeeds = [
@@ -439,16 +421,16 @@ export function buildRelationshipCompanion(compareResult, quadA, quadB, role = "
         `Emotional wiring (${suitB.name} suit): ${suitB.childNeeds}`
       ),
       cleanWarm(
-        `How to support ${nameB} day to day: ${suitB.childSupport} When ${nameB} feels overwhelmed or stubborn, watch for this pattern from their blueprint: ${!cB.isJoker ? cB.birthCard.lens?.under || cB.birthCard.watchFor || nB.lifePath.meaning.watch_for : nB.lifePath.meaning.watch_for}`
+        `How to support ${nameB} day to day: ${suitB.childSupport} When ${nameB} feels overwhelmed or stubborn, watch for this pattern from their blueprint: ${!cB.isJoker ? cB.birthCard.lens?.under || cB.birthCard.watchFor || "pulling back when expectations feel unclear." : "pulling back when expectations feel unclear."}`
       ),
     ];
 
     const parentDynamic = [
       cleanWarm(
-        `Between ${nameA} (${cA.isJoker ? "Joker" : cA.birthCard.code}, Life Path ${nA.lifePath.label}) and ${nameB} (${cB.isJoker ? "Joker" : cB.birthCard.code}, Life Path ${nB.lifePath.label}): ${cardLinks[0] ? cardLinks[0].summary : "You do not have a rigid permanent seat lock, which gives your child more breathing room to develop their own rhythm alongside yours."}`
+        `Between ${nameA} (${cA.isJoker ? "Joker" : cA.birthCard.code}) and ${nameB} (${cB.isJoker ? "Joker" : cB.birthCard.code}): ${cardLinks[0] ? cardLinks[0].summary : "You do not have a rigid permanent seat lock, which gives your child more breathing room to develop their own rhythm alongside yours."}`
       ),
       cleanWarm(
-        `Numerology pacing note: ${numRel.summary} ${sharedAlerts[0] ? `Mark ${sharedAlerts[0].date} (${sharedAlerts[0].card}): it is a shared card day between the two of you, making it an especially good day for unhurried one-on-one time.` : "Build one predictable weekly ritual together where your child gets to pick the activity."}`
+        `${sharedAlerts[0] ? `Mark ${sharedAlerts[0].date} (${sharedAlerts[0].card}): it is a shared card day between the two of you, making it an especially good day for unhurried one-on-one time.` : "Build one predictable weekly ritual together where your child gets to pick the activity."}`
       ),
     ];
 
@@ -461,7 +443,7 @@ export function buildRelationshipCompanion(compareResult, quadA, quadB, role = "
         { title: `How ${nameA} and ${nameB} interact`, paragraphs: parentDynamic },
       ],
       anxiety: cleanAnxiety(
-        `parent (${nameA}, ${cA.isJoker ? "joker" : cA.birthCard.code}) + child (${nameB}, ${cB.isJoker ? "joker" : cB.birthCard.code}, life path ${nB.lifePath.label}).\n\n${suitB.childNeeds}\n\n${numRel.summary}`
+        `parent (${nameA}, ${cA.isJoker ? "joker" : cA.birthCard.code}) + child (${nameB}, ${cB.isJoker ? "joker" : cB.birthCard.code}).\n\n${suitB.childNeeds}`
       ),
     };
   }
@@ -472,7 +454,7 @@ export function buildRelationshipCompanion(compareResult, quadA, quadB, role = "
         `${nameA} (${cA.isJoker ? "Joker" : cA.birthCard.code}) brings ${!cA.isJoker && cA.birthCard.work ? cA.birthCard.work : "steady operational drive"} ${nameB} (${cB.isJoker ? "Joker" : cB.birthCard.code}) brings ${!cB.isJoker && cB.birthCard.work ? cB.birthCard.work : "distinct complementary execution"}`
       ),
       cleanWarm(
-        `Cardology seats and Numerology rhythm: ${cardLinks[0] ? cardLinks[0].summary : "Neither chart sits in a heavy permanent seat over the other, keeping ownership flexible."} In our Numerology lens, ${numRel.summary}`
+        `Cardology seats: ${cardLinks[0] ? cardLinks[0].summary : "Neither chart sits in a heavy permanent seat over the other, keeping ownership flexible."}`
       ),
       cleanWarm(
         `How to work together without friction: write down who owns final decisions in each lane before pressure hits. ${sharedAlerts[0] ? `Watch ${sharedAlerts[0].date} (${sharedAlerts[0].card}): your daily cards intersect, making it a strong day for alignment talks or reviewing key milestones.` : ""}`
@@ -492,10 +474,10 @@ export function buildRelationshipCompanion(compareResult, quadA, quadB, role = "
   // Default: Partner / Relationship mode
   const partnerHowTheyLove = [
     cleanWarm(
-      `${nameA} (${cA.isJoker ? "Joker" : cA.birthCard.code}, Life Path ${nA.lifePath.label}): ${!cA.isJoker && cA.birthCard.love ? cA.birthCard.love : nA.lifePath.meaning.sweet_spot}`
+      `${nameA} (${cA.isJoker ? "Joker" : cA.birthCard.code}): ${!cA.isJoker && cA.birthCard.love ? cA.birthCard.love : "Values clarity and honest follow-through."}`
     ),
     cleanWarm(
-      `${nameB} (${cB.isJoker ? "Joker" : cB.birthCard.code}, Life Path ${nB.lifePath.label}): ${!cB.isJoker && cB.birthCard.love ? cB.birthCard.love : nB.lifePath.meaning.sweet_spot}`
+      `${nameB} (${cB.isJoker ? "Joker" : cB.birthCard.code}): ${!cB.isJoker && cB.birthCard.love ? cB.birthCard.love : "Values clarity and honest follow-through."}`
     ),
   ];
 
@@ -504,7 +486,7 @@ export function buildRelationshipCompanion(compareResult, quadA, quadB, role = "
       `${cardLinks[0] ? `Your strongest Cardology bond shows up in the permanent spread: ${cardLinks[0].summary} ` : "Your cards connect more through timing cycles and shared seasons than a single fixed seat. "}${cardLinks[1] ? `${cardLinks[1].summary}` : ""}`
     ),
     cleanWarm(
-      `Layered separately with our 1 to 9 Numerology lens: ${numRel.summary} Your combined behavioral ease index sits at ${compareResult.alignmentIndex}/100, describing where effort flows easily versus where explicit agreements protect trust.`
+      `Your combined spread ease index sits at ${compareResult.alignmentIndex}/100, describing where effort flows easily versus where explicit agreements protect trust.`
     ),
     cleanWarm(
       `What keeps this bond strong: ${sharedAlerts[0] ? `Your next shared card day lands on ${sharedAlerts[0].date} (${sharedAlerts[0].card}: ${sharedAlerts[0].title}). Use that day for an honest conversation or shared reset.` : "Schedule check-ins when both of you are calm rather than waiting for tension to force the conversation."}`
@@ -516,7 +498,7 @@ export function buildRelationshipCompanion(compareResult, quadA, quadB, role = "
     roleLabel: "Partner and relationship dynamic",
     sections: [
       { title: `How each of you shows up in love`, paragraphs: partnerHowTheyLove },
-      { title: `Your Cardology + Numerology dynamic`, paragraphs: partnerDynamic },
+      { title: `Your Cardology relationship dynamic`, paragraphs: partnerDynamic },
     ],
     anxiety: compareResult.synthesis.anxiety,
   };

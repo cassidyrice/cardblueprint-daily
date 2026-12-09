@@ -445,7 +445,7 @@ function buildPlainLanguageAnalysis({ cards, branches, astro, transits, num, lay
   let cardAnxiety;
   if (cards.isJoker) {
     cardGrounded = sanitizeGrounded(
-      "December 31 sits outside the standard 52-card grid as the Joker, so today's timing leans primarily on your Numerology rhythm."
+      "December 31 sits outside the standard 52-card grid as the Joker, giving you wide adaptability without a fixed daily card slot."
     );
     cardAnxiety = sanitizeAnxiety("joker birthday. no card grid to blame today.");
   } else {
@@ -466,90 +466,75 @@ function buildPlainLanguageAnalysis({ cards, branches, astro, transits, num, lay
     );
   }
 
-  // 2. Numerology plain summary (kept separate in process; Card Blueprints subjective 1-9 repeating-rhythm interpretation)
-  const numScore = layerScores.numerology;
-  const uDay = num.timing.universalDay;
-  const pDay = num.timing.personalDay;
-  const calSig = num.timing.calendarDaySignature;
-  const calNote = calSig ? ` Day ${num.timing.calendarDayOfMonth} also carries a ${calSig.label} flag: ${calSig.mechanic}` : "";
-  const divNote = num.methodDivergence
-    ? ` Your Life Path reads ${num.lifePath.label} straight across and ${num.lifePathComponent.label} by components, giving both gears.`
-    : "";
-  const numGrounded = sanitizeGrounded(
-    `In our subjective 1 to 9 repeating-cycle interpretation (where 10 returns to 1 and the 1 to 9 progression repeats), your Life Path ${num.lifePath.label} inside Personal Year ${num.timing.personalYear.value} meets Universal Day ${uDay.value} (${uDay.meaning.archetype}) and Personal Day ${pDay.value} (${pDay.meaning.archetype}). Today's number rhythm favors: ${uDay.meaning.day_tempo}${calNote}${divNote}`
-  );
-  const numAnxiety = sanitizeAnxiety(
-    `universal day ${uDay.value}. personal day ${pDay.value}. personal year ${num.timing.personalYear.value}.\n\n${uDay.meaning.anxiety_line}`
-  );
+  // 2. Daily & Ruling Card stream (pure Cardology)
+  const dailyCard = !cards.isJoker ? cards.today.birth : null;
+  const rulingDaily = !cards.isJoker ? cards.today.ruling : null;
+  const dailyGrounded = cards.isJoker
+    ? sanitizeGrounded("As the December 31 Joker, you sit outside the standard 52-card daily rotation, leaving today open to your own pace and choices.")
+    : sanitizeGrounded(
+        `Today's card is the ${dailyCard.name} (${dailyCard.code})${rulingDaily ? `, backed by the ${rulingDaily.name} (${rulingDaily.code}) on your Planetary Ruling stream` : ""}. ${dailyCard.note?.light || dailyCard.sweetSpot || ""} ${dailyCard.note?.shadow ? `Watch out for: ${dailyCard.note.shadow}` : ""}`
+      );
+  const dailyAnxiety = cards.isJoker
+    ? sanitizeAnxiety("joker day. no fixed card. your move.")
+    : sanitizeAnxiety(`${dailyCard.code} today${rulingDaily ? ` (${rulingDaily.code} ruling)` : ""}.\n\n${dailyCard.note?.shadow || dailyCard.watchFor || "make one clean call."}`);
 
   const engines = [
     {
       id: "cardology",
-      name: "Cardology",
-      role: "Core card blueprint · 70%",
+      name: "52-Day Chapter",
+      role: "Active planetary season",
       score: cardScore.score,
       polarity: cardScore.polarity,
       signal: signalWord(cardScore.polarity),
       headline: cards.isJoker
         ? "Joker (outside 52-card spread)"
-        : `${cards.today.birth.code} today inside ${cards.currentPeriod.planet} (${cards.currentPeriod.birth.code})`,
+        : `${cards.currentPeriod.planet} chapter (${cards.currentPeriod.birth.code}) · Day ${cards.currentPeriod.dayInPeriod} of ${cards.currentPeriod.lengthDays}`,
       grounded: cardGrounded,
       anxiety: cardAnxiety,
     },
     {
-      id: "numerology",
-      name: "Numerology (Our 1–9 Rhythm)",
-      role: "Subjective 1–9 cycle · 30%",
-      score: numScore.score,
-      polarity: numScore.polarity,
-      signal: signalWord(numScore.polarity),
-      headline: `Universal Day ${uDay.value} · Personal Day ${pDay.value} · PY ${num.timing.personalYear.value}`,
-      grounded: numGrounded,
-      anxiety: numAnxiety,
+      id: "daily_stream",
+      name: "Today's Card Stream",
+      role: "Daily birth & ruling cards",
+      score: cardScore.score,
+      polarity: cardScore.polarity,
+      signal: signalWord(cardScore.polarity),
+      headline: cards.isJoker
+        ? "December 31 Joker"
+        : `${dailyCard.code} ${dailyCard.name}${rulingDaily ? ` · Ruling ${rulingDaily.code}` : ""}`,
+      grounded: dailyGrounded,
+      anxiety: dailyAnxiety,
     },
   ];
 
-  // Combined 2-System Analysis: kept separate in process, combined for nuanced inner & timing insights
-  const tailwinds = engines.filter((e) => e.polarity === "supportive").map((e) => e.name);
-  const steadies = engines.filter((e) => e.polarity === "neutral").map((e) => e.name);
-  const drags = engines.filter((e) => e.polarity === "drag").map((e) => e.name);
-
+  // Pure Cardology synthesis in plain English
   let bottomLine;
   if (verdict.id === "green_lock") {
-    bottomLine = `Cardology and Numerology both lean strongly in your favor for ${intentSpec.label.toLowerCase()} on ${cards.targetDate} (${score}/100). Each system runs on its own independent process, and together they point to a clean green window to act, publish, pitch, or lock terms without second-guessing.`;
+    bottomLine = `Your active cards lean strongly in your favor for ${intentSpec.label.toLowerCase()} on ${cards.targetDate} (${score}/100). This is a clean green window to act, publish, pitch, or lock terms without second-guessing.`;
   } else if (verdict.id === "lean_in") {
-    bottomLine = `Run separately and read together, Cardology and Numerology give you a workable green-leaning day for ${intentSpec.label.toLowerCase()} on ${cards.targetDate} (${score}/100). Move the main ball forward while respecting one or two small guardrails.`;
+    bottomLine = `Your active cards give you a workable green-leaning day for ${intentSpec.label.toLowerCase()} on ${cards.targetDate} (${score}/100). Move the main ball forward while respecting one or two small guardrails.`;
   } else if (verdict.id === "mixed_tension") {
-    bottomLine = `Cardology and Numerology split on ${cards.targetDate} for ${intentSpec.label.toLowerCase()} (${score}/100). One lens pushes forward while the other flags friction, which makes today better for drafting, prepping, and reversible tests than high-stakes launches.`;
+    bottomLine = `Your active cards pull in two directions on ${cards.targetDate} for ${intentSpec.label.toLowerCase()} (${score}/100). Today works better for drafting, prepping, and reversible tests than high-stakes launches.`;
   } else {
-    bottomLine = `Drag outweighs tailwind across Cardology and Numerology on ${cards.targetDate} for ${intentSpec.label.toLowerCase()} (${score}/100). Use today to audit details, close loose ends, or rest instead of forcing an outcome.`;
+    bottomLine = `Friction outweighs lift in your cards on ${cards.targetDate} for ${intentSpec.label.toLowerCase()} (${score}/100). Use today to audit details, close loose ends, or rest instead of forcing an outcome.`;
   }
 
-  const balanceBits = [];
-  if (tailwinds.length) balanceBits.push(`Pushing with you: ${tailwinds.join(" and ")}.`);
-  if (steadies.length) balanceBits.push(`Running steady in the background: ${steadies.join(" and ")}.`);
-  if (drags.length) balanceBits.push(`Asking you to slow down or verify details: ${drags.join(" and ")}.`);
+  const chapterContext = cards.isJoker
+    ? "Because December 31 sits outside the 52-card solar grid as the Joker, you set the tempo directly."
+    : `Your ${cards.currentPeriod.planet} 52-day chapter (${cards.currentPeriod.birth.code}) sets the backdrop, while today's ${dailyCard.name} (${dailyCard.code}) shapes the immediate conversation and choices in front of you.`;
 
-  const strongest = [...engines].sort((a, b) => b.score - a.score)[0];
-  const weakest = [...engines].sort((a, b) => a.score - b.score)[0];
-  const playIt =
-    tensions.length > 0
-      ? `How to combine both lenses today: lean on ${strongest.name} (${strongest.score}/100) for momentum, while respecting the main friction point (${tensions[0].headline.toLowerCase()}).`
-      : locks.length > 0
-        ? `How to combine both lenses today: your strongest lift comes from ${strongest.name} (${strongest.score}/100), backed by a clear overlap (${locks[0].headline}). Keep ${weakest.name} (${weakest.score}/100) steady and move.`
-        : `How to combine both lenses today: let ${strongest.name} (${strongest.score}/100) set your pace while keeping expectations grounded where ${weakest.name} (${weakest.score}/100) runs slower.`;
+  const playIt = cards.isJoker
+    ? "How to play today: pick one concrete target and finish it cleanly before opening new loops."
+    : `How to play today: ${dailyCard.note?.dare || dailyCard.sweetSpot || "keep your attention on one clear step."} ${dailyCard.note?.shadow ? `Keep an eye on the main shadow trap: ${dailyCard.note.shadow}` : ""}`;
 
-  const combinedGrounded = sanitizeGrounded([bottomLine, balanceBits.join(" "), playIt].join("\n\n"));
+  const combinedGrounded = sanitizeGrounded([bottomLine, chapterContext, playIt].join("\n\n"));
 
   const combinedAnxiety = sanitizeAnxiety(
     [
-      `cardology + numerology checked for ${intentSpec.label.toLowerCase()} on ${cards.targetDate}: ${verdict.label} (${score}/100).`,
-      tailwinds.length
-        ? `helping you: ${tailwinds.join(", ")}.`
-        : "neither system is handing you a free pass today.",
-      drags.length
-        ? `slowing you down: ${drags.join(", ")}. do not pretend you missed the warning.`
-        : `loudest lever is ${strongest.name} (${strongest.score}/100). quietest is ${weakest.name} (${weakest.score}/100).`,
+      `card blueprint read for ${intentSpec.label.toLowerCase()} on ${cards.targetDate}: ${verdict.label} (${score}/100).`,
+      cards.isJoker
+        ? "joker card. no spread is saving you today."
+        : `${dailyCard.code} today inside your ${cards.currentPeriod.planet} chapter (${cards.currentPeriod.birth.code}).`,
       verdict.anxiety_frame,
     ].join("\n\n")
   );
@@ -570,61 +555,44 @@ export function scoreDayForIntent({ cards, branches, astro, transits, num, inten
 
   const layerScores = {
     cardology: scoreCardLayer(cards, intentSpec),
-    numerology: scoreNumerologyLayer(num, intentSpec),
   };
 
-  let weighted =
-    layerScores.cardology.score * 0.7 +
-    layerScores.numerology.score * 0.3;
-
-  // Cross-system confluence bonus or stacked-drag penalty (both Cardology & Numerology aligned)
-  const supportiveCount = Object.values(layerScores).filter((x) => x.polarity === "supportive").length;
-  const dragCount = Object.values(layerScores).filter((x) => x.polarity === "drag").length;
-  if (supportiveCount === 2) weighted += 6;
-  if (dragCount === 2) weighted -= 6;
-
-  const score = clamp(Math.round(weighted), 5, 99);
+  const supportiveCount = layerScores.cardology.polarity === "supportive" ? 1 : 0;
+  const dragCount = layerScores.cardology.polarity === "drag" ? 1 : 0;
+  const score = clamp(Math.round(layerScores.cardology.score), 5, 99);
   const verdict = pickVerdictBand(score);
   const locks = [];
   const tensions = [];
-  if (layerScores.cardology.polarity === "supportive" && layerScores.numerology.polarity === "supportive") {
+  if (layerScores.cardology.polarity === "supportive") {
     locks.push({
-      headline: `Cardology (${layerScores.cardology.score}/100) and Numerology (${layerScores.numerology.score}/100) both support ${intentSpec.label.toLowerCase()}`,
+      headline: `Your ${cards.isJoker ? "day" : cards.currentPeriod.planet + " chapter (" + cards.currentPeriod.birth.code + ")"} supports ${intentSpec.label.toLowerCase()}`,
     });
   }
-  if (layerScores.cardology.polarity === "drag" && layerScores.numerology.polarity === "drag") {
-    tensions.push({
-      headline: `Both Cardology and your daily number rhythm call for patience today`,
-    });
-  } else if (layerScores.cardology.polarity === "drag") {
+  if (layerScores.cardology.polarity === "drag") {
     tensions.push({
       headline: `Cardology flags friction in your ${cards.isJoker ? "day" : cards.currentPeriod.planet + " chapter"}`,
     });
-  } else if (layerScores.numerology.polarity === "drag") {
-    tensions.push({
-      headline: `Universal Day ${num.timing.universalDay.value} / Personal Day ${num.timing.personalDay.value} runs slower for ${intentSpec.label.toLowerCase()}`,
-    });
   }
 
-  // Build crisp Grounded & Anxiety-Style daily summaries (Cardology + Numerology only)
+  // Build crisp Grounded & Short daily summaries (pure Cardology)
   const cardPart = cards.isJoker
     ? "December 31 Joker sits outside the 52-card spread."
     : `Your ${cards.currentPeriod.planet} 52-day chapter (${cards.currentPeriod.birth.code}) sets the main frame, with ${cards.today.birth.code} running today.`;
 
   const groundedSummary = sanitizeGrounded(
-    `${verdict.label} (${score}/100) for ${intentSpec.label.toLowerCase()} on ${cards.targetDate}. ${cardPart} On our 1 to 9 repeating number rhythm, Universal Day ${num.timing.universalDay.value} and Personal Day ${num.timing.personalDay.value} set the daily tempo. ${verdict.grounded_frame}`
+    `${verdict.label} (${score}/100) for ${intentSpec.label.toLowerCase()} on ${cards.targetDate}. ${cardPart} ${verdict.grounded_frame}`
   );
 
   const doAction = sanitizeGrounded(
     !cards.isJoker && cards.today.birth?.note?.dare
       ? cards.today.birth.note.dare
-      : num.timing.universalDay.meaning.day_tempo
+      : "Focus on one concrete priority and close one open loop cleanly."
   );
 
   const avoidAction = sanitizeGrounded(
-    tensions.length > 0
-      ? tensions[0].headline + ". Slow down before making irreversible commitments."
-      : (!cards.isJoker && cards.today.birth?.note?.shadow) || num.timing.universalDay.meaning.watch_for || "Avoid rushing commitments before checking the basics."
+    !cards.isJoker && cards.today.birth?.note?.shadow
+      ? cards.today.birth.note.shadow
+      : (tensions.length > 0 ? tensions[0].headline + ". Slow down before making irreversible commitments." : "Avoid rushing commitments before checking the basics.")
   );
 
   const surrealLine =
@@ -637,7 +605,7 @@ export function scoreDayForIntent({ cards, branches, astro, transits, num, inten
       `${cards.targetDate}. ${verdict.label} (${score}/100).`,
       cards.isJoker
         ? "joker card. no grid is saving you today."
-        : `${cards.today.birth.code} today inside your ${cards.currentPeriod.planet} chapter (${cards.currentPeriod.birth.code}). universal day ${num.timing.universalDay.value}, personal day ${num.timing.personalDay.value}.`,
+        : `${cards.today.birth.code} today inside your ${cards.currentPeriod.planet} chapter (${cards.currentPeriod.birth.code}).`,
       verdict.anxiety_frame,
       surrealLine,
     ].join("\n\n")

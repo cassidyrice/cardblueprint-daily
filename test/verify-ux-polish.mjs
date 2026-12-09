@@ -60,11 +60,10 @@ async function runViewportSuite(label, viewport, isMobile) {
   const teaserText = await pg.innerText("#teaserResult");
   assert.match(teaserText, /Eight of Diamonds/i, `[${label}] teaser shows Birth Card`);
   assert.match(teaserText, /Five of Clubs/i, `[${label}] teaser shows Planetary Ruling Card`);
-  assert.match(teaserText, /Life Path/i, `[${label}] teaser shows Life Path`);
-  assert.match(teaserText, /Personal Year/i, `[${label}] teaser shows Personal Year`);
-  assert.match(teaserText, /1–9 progression/i, `[${label}] teaser frames 1-9 repeating rhythm`);
-  assert.match(teaserText, /\/100/, `[${label}] teaser shows today's combined score`);
-  assert.doesNotMatch(teaserText, /Chinese Zodiac|Aquarius|Goat/i, `[${label}] teaser omits Astrology and Chinese Zodiac`);
+  assert.match(teaserText, /Active 52-Day Chapter/i, `[${label}] teaser shows Active 52-Day Chapter`);
+  assert.match(teaserText, /Today's Card/i, `[${label}] teaser shows Today's Card`);
+  assert.match(teaserText, /\/100/, `[${label}] teaser shows today's card score`);
+  assert.doesNotMatch(teaserText, /Numerology|Life Path|Personal Year|Chinese Zodiac|Aquarius|Goat/i, `[${label}] teaser is pure Cardology`);
   assert.equal(await pg.isVisible("#saveBlueprintHead"), true, `[${label}] Save your blueprint header visible`);
   assert.equal(await pg.inputValue("#aBirth"), "1991-02-17", `[${label}] birthday prefilled in signup form`);
   assert.equal(await pg.isVisible("#authSwap"), true, `[${label}] "I already have an account" still visible on step 2`);
@@ -189,7 +188,7 @@ async function runViewportSuite(label, viewport, isMobile) {
   await pg.waitForSelector(".ai-loading", { state: "visible" });
   assert.equal(await pg.locator(".ai-loading-card").count(), 1, `[${label}] pulsing card visible`);
   assert.equal(await pg.locator(".ai-shimmer-bar").count(), 1, `[${label}] progress shimmer visible`);
-  assert.match(await pg.innerText(".ai-loading-title"), /Cardology & Numerology blueprint/i, `[${label}] loading title visible`);
+  assert.match(await pg.innerText(".ai-loading-title"), /Reading your Card Blueprint/i, `[${label}] loading title visible`);
   assert.equal(await pg.innerText("#send"), "Stop", `[${label}] Stop button stays visible during AI loading`);
 
   // Wait for Q1 to finish streaming (Send button restored)

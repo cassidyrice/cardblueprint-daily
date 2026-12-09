@@ -355,9 +355,9 @@
     }
 
     var periodNote = !c.isJoker && c.currentPeriod ? c.currentPeriod.planet + " chapter (" + c.currentPeriod.birth.code + ")" : "Outside 52-card spread";
-    $("id-subline").innerHTML = renderSuits(
-      "Life Path " + n.lifePath.label + " · Personal Year " + n.timing.personalYear.value + " · " + periodNote
-    );
+    var todayNote = !c.isJoker && c.today && c.today.birth ? "Today " + c.today.birth.code : "Joker";
+    var karmaNote = !c.isJoker && c.karma && c.karma.gift && c.karma.challenge ? " · Karma " + c.karma.gift.code + " / " + c.karma.challenge.code : "";
+    $("id-subline").innerHTML = renderSuits(periodNote + " · " + todayNote + karmaNote);
   }
 
   // --- render: TAB 1 BLUEPRINT -----------------------------------------------
@@ -433,19 +433,15 @@
     } else {
       var combinedText = isAnx ? pl.combined.anxiety : pl.combined.grounded;
       plainCopy = [combinedText, ""].concat(pl.engines.map(function (e) { return e.name + " (" + e.signal + "): " + (isAnx ? e.anxiety : e.grounded); })).join("\n\n");
-      var numFramingNote =
-        '<div class="note-box" style="margin:14px 0 16px"><div class="note-label">How we read Cardology + Numerology</div>' +
-        '<p class="note-copy">We run Cardology and Numerology separately so each process stays intact, then combine them for nuanced insights into your inner wiring and daily timing. Individual number meanings are our subjective interpretation, following a repeating 1 to 9 progression where 10 returns to 1 (1 to 9 repeating).</p></div>';
       if (!paid) {
         var teaserParagraph = isAnx
           ? combinedText
           : combinedText.split("\n\n").filter(Boolean).join(" ");
         html =
-          '<h2 class="story-title">Cardology + Numerology combined</h2>' +
-          '<p class="story-meta">Chapter 4 of 4 · Run separately in process, combined for nuanced inner insights</p>' +
+          '<h2 class="story-title">How your cards work together today</h2>' +
+          '<p class="story-meta">Chapter 4 of 4 · Your 52-day chapter and daily card streams read together</p>' +
           '<div class="story-prose' + (isAnx ? " is-anxiety" : "") + '">' + (isAnx ? renderSuits(teaserParagraph) : "<p>" + renderSuits(teaserParagraph) + "</p>") + "</div>" +
-          numFramingNote +
-          renderGateCard("Read both systems broken down separately", "See your Cardology spread layer and our 1–9 repeating Numerology layer side by side with exact scores and daily timing.");
+          renderGateCard("Read your full card-layer breakdown", "See your active 52-day planetary chapter and daily birth & ruling card streams broken down side by side.");
       } else {
         var enginesHtml = pl.engines.map(function (eng) {
           return (
@@ -457,11 +453,10 @@
           );
         }).join("");
         html =
-          '<h2 class="story-title">Cardology + Numerology combined</h2>' +
-          '<p class="story-meta">Chapter 4 of 4 · Run separately in process, combined for nuanced inner insights</p>' +
+          '<h2 class="story-title">How your cards work together today</h2>' +
+          '<p class="story-meta">Chapter 4 of 4 · Your 52-day chapter and daily card streams read together</p>' +
           '<div class="story-prose' + (isAnx ? " is-anxiety" : "") + '">' + (isAnx ? renderSuits(combinedText) : renderParagraphs(combinedText.split("\n\n"))) + "</div>" +
-          numFramingNote +
-          '<div class="divider-block"><h3 class="block-heading">Each system on its own process</h3><div class="engine-stack">' + enginesHtml + "</div></div>";
+          '<div class="divider-block"><h3 class="block-heading">Each card layer on its own</h3><div class="engine-stack">' + enginesHtml + "</div></div>";
       }
     }
 
@@ -488,7 +483,7 @@
 
     $("today-heading").textContent = isAnx
       ? "Today (" + p.meta.targetDate + "), short read"
-      : "Combined Cardology & Numerology read for " + shortDateLabel(p.meta.targetDate);
+      : "Card read for " + shortDateLabel(p.meta.targetDate);
 
     var combinedBox = $("today-combined");
     combinedBox.className = isAnx ? "story-prose is-anxiety" : "story-prose";
@@ -624,7 +619,7 @@
     if (!hasFullAccess()) {
       box.innerHTML =
         '<h2 class="story-title">Age ' + e.age + " (" + esc(e.yearRange) + ")</h2>" +
-        '<p class="story-meta">Personal Year ' + e.personalYear + " · " + esc(e.pinnacle.title) + " (" + e.pinnacle.value + ")</p>" +
+        '<p class="story-meta">Birthday year spread · 7-year Long Range cycle</p>' +
         '<div class="story-prose">' + renderParagraphs((e.eraStory || []).slice(0, 1)) + "</div>" +
         renderGateCard("Explore every life era from age 0 to 89", "Inspect past turning points, your current 7-year cycle, and upcoming decades with all five yearly anchor cards and seven 52-day chapters.");
       wireGateButtons(box);
@@ -658,7 +653,7 @@
 
     box.innerHTML =
       '<h2 class="story-title">Age ' + e.age + " (" + esc(e.yearRange) + ")</h2>" +
-      '<p class="story-meta">Personal Year ' + e.personalYear + " · " + esc(e.pinnacle.title) + " (" + e.pinnacle.value + ")</p>" +
+      '<p class="story-meta">Birthday year spread · 7-year Long Range cycle</p>' +
       '<div class="story-prose">' + renderParagraphs(e.eraStory) + "</div>" +
       '<div style="margin-top:14px"><button type="button" class="btn btn-secondary btn-sm" id="btn-ask-era">Ask companion about age ' + e.age + "</button></div>" +
       septHtml +
@@ -704,7 +699,7 @@
         '<div class="divider-block"><h2 class="block-heading">Upcoming rest &amp; review day (free preview)</h2><div class="calm-date-list">' + renderRows(topDrag, false) + "</div></div>" +
         renderGateCard(
           "+" + moreStrong + " more strong days unlocked with membership",
-          "See all 5 strongest dates, every rest day, 60- and 90-day scans across Cardology and Numerology, and one-click calendar export."
+          "See all 5 strongest dates, every rest day, 60- and 90-day card scans, and one-click calendar export."
         );
       wireGateButtons($("dates-content"));
     } else {
@@ -777,7 +772,7 @@
       return (
         '<div class="roster-chip">' +
         "<span>" + formatCardHtml(m.birthCard) + "</span>" +
-        "<div><strong>" + esc(m.name) + '</strong><span class="engine-role"> · ' + esc(m.role === "owner" ? "You" : m.role) + " · Life Path " + esc(m.lifePath) + "</span></div>" +
+        "<div><strong>" + esc(m.name) + '</strong><span class="engine-role"> · ' + esc(m.role === "owner" ? "You" : m.role) + "</span></div>" +
         (m.role !== "owner" ? '<button type="button" class="roster-remove" data-remove-member="' + esc(m.id) + '" aria-label="Remove ' + esc(m.name) + '">Remove</button>' : "") +
         "</div>"
       );
@@ -811,8 +806,8 @@
           '<div class="engine-item"><div class="engine-head"><div class="engine-title-group">' +
           '<span class="engine-name">' + esc(m.name) + ": " + formatCardHtml(m.birthCard) + " " + esc(m.birthCardName) + "</span>" +
           '<span class="engine-role">' + esc(m.role === "owner" ? "You" : m.role) + " · Age " + m.age + "</span></div>" +
-          '<span class="pill pill-lean">Life Path ' + esc(m.lifePath) + "</span></div>" +
-          '<div class="engine-sub">Active 52-day season: ' + renderSuits(m.currentPeriod) + (m.rulingCard ? " · Ruling " + formatCardHtml(m.rulingCard) : "") + "</div>" +
+          '<span class="pill pill-lean">' + renderSuits(m.currentPeriod) + "</span></div>" +
+          '<div class="engine-sub">Birth Card ' + formatCardHtml(m.birthCard) + (m.rulingCard ? " · Ruling " + formatCardHtml(m.rulingCard) : "") + "</div>" +
           (askBtn ? '<div style="margin-top:8px">' + askBtn + "</div>" : "") +
           "</div>"
         );
@@ -854,7 +849,7 @@
         contentEl.innerHTML =
           switcher +
           '<h2 class="story-title">' + esc(child.childName) + "'s support playbook</h2>" +
-          '<p class="story-meta">Age ' + child.age + " · " + formatCardHtml(child.birthCard) + " " + esc(child.birthCardName) + " · Life Path " + esc(child.lifePath) + (child.currentPeriod ? " · " + renderSuits(child.currentPeriod) : "") + "</p>" +
+          '<p class="story-meta">Age ' + child.age + " · " + formatCardHtml(child.birthCard) + " " + esc(child.birthCardName) + (child.currentPeriod ? " · " + renderSuits(child.currentPeriod) : "") + "</p>" +
           '<div class="story-prose">' + renderParagraphs((child.sections[0] && child.sections[0].paragraphs || []).slice(0, 1)) + "</div>" +
           renderGateCard("Open " + child.childName + "'s full Child Support Playbook", "Read their complete emotional needs, learning style, trigger map, active 52-day season, and how each parent uniquely connects with them.");
       } else {
@@ -871,7 +866,7 @@
         contentEl.innerHTML =
           switcher +
           '<h2 class="story-title">' + esc(child.childName) + "'s support playbook</h2>" +
-          '<p class="story-meta">Age ' + child.age + " · " + formatCardHtml(child.birthCard) + " " + esc(child.birthCardName) + " · Life Path " + esc(child.lifePath) + (child.currentPeriod ? " · " + renderSuits(child.currentPeriod) : "") + "</p>" +
+          '<p class="story-meta">Age ' + child.age + " · " + formatCardHtml(child.birthCard) + " " + esc(child.birthCardName) + (child.currentPeriod ? " · " + renderSuits(child.currentPeriod) : "") + "</p>" +
           '<div style="margin-bottom:16px"><button type="button" class="btn btn-secondary btn-sm" data-ask-person="' + esc(child.childName) + '" data-ask-role="child">Ask companion how to support ' + esc(child.childName) + " today</button></div>" +
           secHtml +
           (parentsHtml ? '<div class="divider-block"><h3 class="block-heading">How each parent connects with ' + esc(child.childName) + '</h3><div class="engine-stack">' + parentsHtml + "</div></div>" : "");
@@ -898,7 +893,7 @@
           '<h2 class="story-title">' + esc(pair.label) + "</h2>" +
           '<p class="story-meta">' + esc(comp.roleLabel) + " · Behavioral ease " + pair.alignmentIndex + "/100</p>" +
           '<div class="story-prose">' + renderParagraphs((comp.sections[0] && comp.sections[0].paragraphs || []).slice(0, 1)) + "</div>" +
-          renderGateCard("Read full pair dynamics", "See every lifetime card seat, Numerology pacing dynamic, communication style, friction map, and shared dates across your family.");
+          renderGateCard("Read full pair dynamics", "See every lifetime card seat, communication style, friction map, and shared card dates across your family.");
       } else {
         var pairSecHtml = isAnx
           ? '<div class="story-prose is-anxiety">' + renderSuits(comp.anxiety) + "</div>"
@@ -1214,7 +1209,7 @@
         var left = freeLeft();
         var deck = document.createElement("div");
         deck.className = "ask-deck hello";
-        var q1 = "What is my strongest opening today across my " + t.name + " card and 1\u20139 number rhythm?";
+        var q1 = "What is my strongest opening today with the " + t.name + " (" + t.code + ") in my " + p.planet + " chapter?";
         var q2 = "Where am I most likely to trip myself up in this " + p.planet + " chapter, and how do I play it clean?";
         deck.innerHTML =
           '<div class="ask-deck-head">' +
@@ -1242,7 +1237,7 @@
           var ideas = document.createElement("div");
           ideas.className = "ideas";
           [
-            "What should I focus on today across Cardology and Numerology?",
+            "What should I focus on with today's card and 52-day chapter?",
             "What should I watch out for this week?",
             "Is this a good season to push on money and business?",
             "How should I handle a key family conversation today?",
@@ -1332,9 +1327,9 @@
       '<div class="ai-loading" role="status" aria-live="polite">' +
       '<div class="ai-loading-card" aria-hidden="true"><span class="ai-card-diamond">&#9670;</span></div>' +
       '<div class="ai-loading-body">' +
-      '<div class="ai-loading-title">Reading your Cardology &amp; Numerology blueprint\u2026</div>' +
+      '<div class="ai-loading-title">Reading your Card Blueprint\u2026</div>' +
       '<div class="ai-shimmer-track" aria-hidden="true"><div class="ai-shimmer-bar"></div></div>' +
-      '<div class="ai-loading-sub">Running Cardology and Numerology separately, then combining for insight</div>' +
+      '<div class="ai-loading-sub">Checking your Birth Card, 52-day chapter, and today\'s cards</div>' +
       "</div></div>";
     var log = $("log");
     log.scrollTop = log.scrollHeight;
@@ -1505,15 +1500,15 @@
     var usedUp = !me.subscribed && freeTotal() > 0 && freeLeft() === 0;
     var heading = usedUp ? "Keep asking your AI companion" : "Your Daily AI Companion";
     var lead = usedUp
-      ? "You've used your " + (freeTotal() === 1 ? "free question" : freeTotal() + " free questions") + ". Subscribe for unlimited daily access (up to " + me.billing.dailyLimit + " questions/day) to your personal Cardology & Numerology AI."
-      : "An always-on AI companion built around your live Cardology blueprint and our 1–9 repeating Numerology rhythm, plus full chapters, monthly forecasts, and family guides.";
+      ? "You've used your " + (freeTotal() === 1 ? "free question" : freeTotal() + " free questions") + ". Subscribe for unlimited daily access (up to " + me.billing.dailyLimit + " questions/day) to your personal Card Blueprints AI."
+      : "An always-on AI companion built around your live Cardology blueprint, plus full chapters, monthly forecasts, and family guides.";
     sh.innerHTML =
       '<div class="sheet-meta">Membership</div><h2>' + esc(heading) + "</h2>" +
       '<p class="sub">' + esc(lead) + "</p>" +
       '<div class="price-box"><b></b><span></span></div>' +
       '<ul class="perks">' +
-      "<li><strong>Daily AI companion</strong> (up to " + me.billing.dailyLimit + " questions/day) wired directly to your live cards, 52-day chapters, and 1–9 number rhythm</li>" +
-      "<li>All 4 personal blueprint chapters (Personality, Money &amp; Business, Purpose &amp; Karma, Cardology + Numerology)</li>" +
+      "<li><strong>Daily AI companion</strong> (up to " + me.billing.dailyLimit + " questions/day) wired directly to your live cards and 52-day chapters</li>" +
+      "<li>All 4 personal blueprint chapters (Personality, Money &amp; Business, Purpose &amp; Karma, Your Card System)</li>" +
       "<li>Ongoing Monthly Readings, Life Eras for any age (0 to 89), and 30/60/90-day date scanner</li>" +
       "<li>Whole-household Family Hub, Child Support Playbook, and synced Discovery Journal</li>" +
       "<li>Cancel anytime</li></ul>" +
@@ -1669,7 +1664,6 @@
     }
     if (viewName === "guide") {
       renderGuideTab();
-      runAddressCheck($("inp-address").value);
     }
     if (viewName === "ask") {
       if (state.askTab === "journal") renderJournalPane();
@@ -1820,8 +1814,11 @@
     var cardLabel = c.isJoker ? "December 31 Joker" : c.birthCard.name + " (" + c.birthCard.code + ")";
     var cardTitle = c.isJoker ? "Outside the 52-card solar grid" : (c.birthCard.title || "Your Birth Card");
     var rulingLabel = c.isJoker ? "Outside 52-card grid" : (c.primaryRuling ? c.primaryRuling.name + " (" + c.primaryRuling.code + ")" : cardLabel);
-    var hookCopy =
-      "Cardology and Numerology run separately in their process, then combine for nuanced inner insights. Our Numerology is a subjective interpretation following a repeating 1\u20139 progression (10 = 1\u20139 repeating).";
+    var chapterLabel = c.isJoker ? "Outside 52-card grid" : (c.currentPeriod.planet + " (" + c.currentPeriod.birth.code + ")");
+    var todayCardLabel = c.isJoker ? "December 31 Joker" : (c.today.birth.name + " (" + c.today.birth.code + ")");
+    var hookCopy = c.isJoker
+      ? "December 31 sits outside the 52-card solar grid as the Joker, giving you wide adaptability across every season."
+      : (c.birthCard.sweetSpot || (cf.grounded && cf.grounded.doToday) || "");
 
     var resEl = $("teaserResult");
     resEl.innerHTML =
@@ -1833,14 +1830,14 @@
       '<span class="' + verdictPillClass(cf.verdict.id) + '">' + esc(cf.verdict.label) + " " + cf.score + "/100</span>" +
       "</div>" +
       '<div class="teaser-grid">' +
-      '<div class="teaser-cell"><div class="teaser-cell-label">Birth Card (Cardology)</div><div class="teaser-cell-val">' + renderSuits(cardLabel) + "</div></div>" +
+      '<div class="teaser-cell"><div class="teaser-cell-label">Birth Card</div><div class="teaser-cell-val">' + renderSuits(cardLabel) + "</div></div>" +
       '<div class="teaser-cell"><div class="teaser-cell-label">Planetary Ruling Card</div><div class="teaser-cell-val">' + renderSuits(rulingLabel) + "</div></div>" +
-      '<div class="teaser-cell"><div class="teaser-cell-label">Life Path (Our 1\u20139 Rhythm)</div><div class="teaser-cell-val">Life Path ' + esc(n.lifePath.label) + "</div></div>" +
-      '<div class="teaser-cell"><div class="teaser-cell-label">Personal Year</div><div class="teaser-cell-val">Year ' + esc(n.timing.personalYear.value) + " (" + esc(n.timing.personalYear.meaning.archetype) + ")</div></div>" +
+      '<div class="teaser-cell"><div class="teaser-cell-label">Active 52-Day Chapter</div><div class="teaser-cell-val">' + renderSuits(chapterLabel) + "</div></div>" +
+      '<div class="teaser-cell"><div class="teaser-cell-label">Today\'s Card</div><div class="teaser-cell-val">' + renderSuits(todayCardLabel) + "</div></div>" +
       "</div>" +
-      '<p class="teaser-hook">' + esc(hookCopy) + "</p>" +
+      (hookCopy ? '<p class="teaser-hook">' + renderSuits(hookCopy) + "</p>" : "") +
       '<div class="teaser-foot">' +
-      '<span class="small-msg" style="margin:0">Today\'s combined score: <strong>' + esc(cf.verdict.label) + " " + cf.score + "/100</strong></span>" +
+      '<span class="small-msg" style="margin:0">Today\'s card score: <strong>' + esc(cf.verdict.label) + " " + cf.score + "/100</strong></span>" +
       '<button type="button" id="teaserChangeBtn" class="teaser-change-btn">Change birthday</button>' +
       "</div>";
 
@@ -1856,7 +1853,7 @@
     resEl.hidden = false;
     $("authFormWrap").hidden = false;
     $("saveBlueprintHead").hidden = false;
-    $("authTitle").textContent = "Your Cardology + Numerology preview";
+    $("authTitle").textContent = "Your Card Blueprint preview";
     $("authSub").hidden = true;
     var cardEl = document.querySelector(".auth-card");
     if (cardEl) cardEl.classList.add("has-teaser");
@@ -1889,7 +1886,7 @@
       } else {
         $("authTitle").textContent = "Enter your birthday";
         $("authSub").hidden = false;
-        $("authSub").textContent = "Get an instant free preview of your Birth Card, Planetary Ruling Card, Life Path rhythm, and today's Cardology + Numerology score.";
+        $("authSub").textContent = "Get an instant free preview of your Birth Card, Planetary Ruling Card, active 52-day chapter, and today's card.";
         $("teaserStep").hidden = false;
         $("teaserResult").hidden = true;
         $("authFormWrap").hidden = true;
@@ -2093,7 +2090,7 @@
       }
     });
     $("btn-ask-chapter").addEventListener("click", function () {
-      var labels = { personality: "personality and gifts", money: "money and business potential", purpose: "life purpose and karma cards", systems: "how my Cardology and Numerology fit together" };
+      var labels = { personality: "personality and gifts", money: "money and business potential", purpose: "life purpose and karma cards", systems: "how my active card layers work together" };
       askFromAnywhere("Give me practical guidance on my " + (labels[state.bpTab] || "personal blueprint") + " based on what is active for me right now.");
     });
 
@@ -2174,10 +2171,12 @@
         renderGuideTab();
       });
     });
-    $("address-form").addEventListener("submit", function (e) {
-      e.preventDefault();
-      runAddressCheck($("inp-address").value);
-    });
+    if ($("address-form")) {
+      $("address-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        runAddressCheck($("inp-address").value);
+      });
+    }
 
     // Ask & Journal sub-tabs, chat form, journal form
     document.querySelectorAll("[data-ask-tab]").forEach(function (btn) {
